@@ -56,16 +56,16 @@ restaurant-recommender/
 ├── models.py                   # Database models (User, Restaurant, Review)
 ├── recommender.py              # Recommendation engine logic
 ├── sentiment_analyzer.py       # NLP sentiment analysis logic
-├── requirements.txt            # Python dependencies
+├── scripts/                    # Utility scripts (setup, seeding, scraping)
+├── tests/                      # Unit and integration tests
+├── docs/                       # Project documentation
 ├── static/                     # Static assets (CSS, JS, Images)
 ├── templates/                  # HTML Templates
 │   ├── dashboard.html
-│   ├── food_recognition.html
 │   └── ...
 ├── instance/                   # Database instance folder
-├── README.md                   # Main documentation
-├── README_SENTIMENT.md         # Documentation for Sentiment Analysis module
-└── README_FOOD_RECOGNITION.md  # Documentation for Food Recognition module
+├── requirements.txt            # Python dependencies
+└── README.md                   # Main documentation
 ```
 
 ## 🚀 Installation
@@ -100,8 +100,8 @@ Follow these steps to set up the project locally:
 4. **Initialize Database and Resources**
    Run the initial setup scripts to populate the database and organize images:
    ```bash
-   python create_directories.py
-   python setup_food_recognition.py
+   python scripts/create_directories.py
+   python scripts/setup_food_recognition.py
    ```
    _Note: Ensure you have the NLTK data downloaded if prompted (managed automatically in newer versions)._
 
