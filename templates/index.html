@@ -1,0 +1,450 @@
+{% extends 'base.html' %} {% block title %}Home - Restaurant Recommender{%
+endblock %} {% block head %} {{ super() }}
+<style>
+  .hero-section {
+    background: linear-gradient(rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.6)),
+      url("https://source.unsplash.com/1600x900/?restaurant,food");
+    background-size: cover;
+    background-position: center;
+    color: white;
+    padding: 7rem 0;
+    margin-top: 1.5rem;
+    border-radius: 20px 20px 20px 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero-content {
+    position: relative;
+    z-index: 2;
+  }
+
+  .hero-title {
+    font-size: 3.5rem;
+    font-weight: 700;
+    margin-bottom: 1.5rem;
+    animation: fadeInUp 1s ease;
+  }
+
+  .hero-subtitle {
+    font-size: 1.5rem;
+    margin-bottom: 2rem;
+    animation: fadeInUp 1.2s ease;
+  }
+
+  .hero-buttons {
+    animation: fadeInUp 1.4s ease;
+  }
+
+  .feature-card {
+    height: 100%;
+    border-radius: 15px;
+    overflow: hidden;
+    transition: all 0.3s ease;
+    border: none;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+  }
+
+  .feature-card:hover {
+    transform: translateY(-10px);
+    box-shadow: 0 15px 30px rgba(0, 0, 0, 0.15);
+  }
+
+  .feature-icon {
+    font-size: 2.5rem;
+    margin-bottom: 1.5rem;
+    color: var(--primary-color);
+  }
+
+  .feature-title {
+    font-weight: 600;
+    margin-bottom: 1rem;
+  }
+
+  .section-title {
+    position: relative;
+    display: inline-block;
+    margin-bottom: 2rem;
+    font-weight: 700;
+    color: var(--dark-color);
+  }
+
+  .section-title::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: -10px;
+    width: 50px;
+    height: 3px;
+    background-color: var(--primary-color);
+  }
+
+  .restaurant-card {
+    border-radius: 15px;
+    overflow: hidden;
+    transition: all 0.3s ease;
+    height: 100%;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+    border: none;
+  }
+
+  .restaurant-card:hover {
+    transform: translateY(-10px);
+    box-shadow: 0 15px 30px rgba(0, 0, 0, 0.15);
+  }
+
+  .restaurant-img {
+    height: 200px;
+    object-fit: cover;
+  }
+
+  .restaurant-price {
+    color: var(--primary-color);
+    font-weight: 600;
+  }
+
+  .restaurant-cuisine {
+    display: inline-block;
+    background-color: rgba(255, 107, 107, 0.1);
+    color: var(--primary-color);
+    padding: 0.25rem 0.75rem;
+    border-radius: 50px;
+    font-size: 0.875rem;
+    margin-bottom: 1rem;
+  }
+
+  .view-all-btn {
+    position: relative;
+    overflow: hidden;
+    z-index: 1;
+    transition: all 0.3s ease;
+  }
+
+  .view-all-btn::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(255, 255, 255, 0.2),
+      transparent
+    );
+    transition: all 0.6s ease;
+    z-index: -1;
+  }
+
+  .view-all-btn:hover::before {
+    left: 100%;
+  }
+
+  .stats-section {
+    background-color: var(--light-color);
+    padding: 4rem 0;
+    margin: 4rem 0;
+    border-radius: 20px;
+  }
+
+  .stat-item {
+    text-align: center;
+  }
+
+  .stat-number {
+    font-size: 3rem;
+    font-weight: 700;
+    color: var(--primary-color);
+    margin-bottom: 0.5rem;
+  }
+
+  .stat-label {
+    font-size: 1.1rem;
+    color: var(--light-text);
+  }
+
+  .cta-section {
+    background: linear-gradient(135deg, var(--primary-color), #5dade2);
+    padding: 4rem 0;
+    color: white;
+    border-radius: 20px;
+    margin-bottom: 4rem;
+  }
+
+  .cta-title {
+    font-size: 2.5rem;
+    font-weight: 700;
+    margin-bottom: 1.5rem;
+  }
+
+  .cta-subtitle {
+    font-size: 1.2rem;
+    margin-bottom: 2rem;
+    opacity: 0.9;
+  }
+
+  @keyframes fadeInUp {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @media (max-width: 768px) {
+    .hero-section {
+      padding: 5rem 0;
+    }
+
+    .hero-title {
+      font-size: 2.5rem;
+    }
+
+    .hero-subtitle {
+      font-size: 1.2rem;
+    }
+  }
+</style>
+{% endblock %} {% block content %}
+<!-- Hero Section -->
+<section class="hero-section">
+  <div class="container text-center hero-content">
+    <h1 class="hero-title" data-aos="fade-up">
+      Discover Your Next Favorite Restaurant
+    </h1>
+    <p class="hero-subtitle" data-aos="fade-up" data-aos-delay="100">
+      Personalized recommendations based on your taste, location, and budget
+    </p>
+    <div class="hero-buttons" data-aos="fade-up" data-aos-delay="200">
+      {% if not session.user_id %}
+      <a href="{{ url_for('register') }}" class="btn btn-primary btn-lg me-3">
+        <i class="bi bi-person-plus me-2"></i>Sign Up Free
+      </a>
+      <a href="{{ url_for('login') }}" class="btn btn-outline-light btn-lg">
+        <i class="bi bi-box-arrow-in-right me-2"></i>Login
+      </a>
+      {% else %}
+      <a href="{{ url_for('dashboard') }}" class="btn btn-primary btn-lg me-3">
+        <i class="bi bi-speedometer2 me-2"></i>Go to Dashboard
+      </a>
+      <a
+        href="{{ url_for('recommendations') }}"
+        class="btn btn-outline-light btn-lg"
+      >
+        <i class="bi bi-star me-2"></i>View Recommendations
+      </a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<!-- Features Section -->
+<section class="container mt-5 pt-5">
+  <h2 class="section-title" data-aos="fade-up">How It Works</h2>
+  <div class="row mt-4">
+    <div class="col-md-4 mb-4" data-aos="fade-up" data-aos-delay="100">
+      <div class="card feature-card text-center p-4">
+        <div class="feature-icon">
+          <i class="bi bi-search"></i>
+        </div>
+        <h3 class="feature-title">Find Restaurants</h3>
+        <p class="card-text">
+          Discover restaurants by cuisine, location, or price range. Filter
+          options to match your preferences.
+        </p>
+        <a
+          href="{{ url_for('restaurants_list') }}"
+          class="btn btn-sm btn-outline-primary mt-3"
+        >
+          <i class="bi bi-arrow-right me-1"></i> Browse Restaurants
+        </a>
+      </div>
+    </div>
+    <div class="col-md-4 mb-4" data-aos="fade-up" data-aos-delay="200">
+      <div class="card feature-card text-center p-4">
+        <div class="feature-icon">
+          <i class="bi bi-star"></i>
+        </div>
+        <h3 class="feature-title">Get Recommendations</h3>
+        <p class="card-text">
+          Receive personalized restaurant suggestions based on your preferences,
+          past reviews, and location.
+        </p>
+        <a
+          href="{{ url_for('recommendations') }}"
+          class="btn btn-sm btn-outline-primary mt-3"
+        >
+          <i class="bi bi-arrow-right me-1"></i> View Recommendations
+        </a>
+      </div>
+    </div>
+    <div class="col-md-4 mb-4" data-aos="fade-up" data-aos-delay="300">
+      <div class="card feature-card text-center p-4">
+        <div class="feature-icon">
+          <i class="bi bi-chat-square-text"></i>
+        </div>
+        <h3 class="feature-title">Share Experiences</h3>
+        <p class="card-text">
+          Write reviews, rate restaurants, and help others discover great dining
+          experiences in your area.
+        </p>
+        <a
+          href="{{ url_for('restaurants_list') }}"
+          class="btn btn-sm btn-outline-primary mt-3"
+        >
+          <i class="bi bi-arrow-right me-1"></i> Write Reviews
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Stats Section -->
+<section class="stats-section" data-aos="fade-up">
+  <div class="container">
+    <div class="row">
+      <div class="col-md-4 mb-4 mb-md-0">
+        <div class="stat-item">
+          <div class="stat-number" id="restaurantCount">
+            {{ restaurants|length }}
+          </div>
+          <div class="stat-label">Restaurants</div>
+        </div>
+      </div>
+      <div class="col-md-4 mb-4 mb-md-0">
+        <div class="stat-item">
+          <div class="stat-number" id="cuisineCount">
+            {{ restaurants|map(attribute='cuisine')|unique|list|length }}
+          </div>
+          <div class="stat-label">Cuisines</div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="stat-item">
+          <div class="stat-number" id="userCount">
+            {{ user_count|default(100) }}+
+          </div>
+          <div class="stat-label">Happy Users</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Featured Restaurants -->
+{% if restaurants %}
+<section class="container mt-5">
+  <h2 class="section-title" data-aos="fade-up">Featured Restaurants</h2>
+  <div class="row mt-4">
+    {% for restaurant in restaurants %}
+    <div
+      class="col-md-4 mb-4"
+      data-aos="fade-up"
+      data-aos-delay="{{ loop.index * 100 }}"
+    >
+      <div class="card restaurant-card">
+        <img
+          src="{% if restaurant.image_url %}{{ url_for('static', filename=restaurant.image_url if 'restaurant_images/' in restaurant.image_url else 'restaurant_images/' + restaurant.image_url) }}{% else %}https://source.unsplash.com/500x300/?{{ restaurant.cuisine|replace(' ', ',') }},food{% endif %}"
+          class="restaurant-img"
+          alt="{{ restaurant.name }}"
+        />
+        <div class="card-body">
+          <span class="restaurant-cuisine">{{ restaurant.cuisine }}</span>
+          <h5 class="card-title">{{ restaurant.name }}</h5>
+          <p class="restaurant-price mb-2">
+            {% for i in range(restaurant.price) %}${% endfor %}
+          </p>
+          <p class="card-text">
+            {{ restaurant.profile[:100] }}{% if restaurant.profile|length > 100
+            %}...{% endif %}
+          </p>
+        </div>
+        <div class="card-footer bg-white border-top-0">
+          <a
+            href="{{ url_for('restaurant_profile', restaurant_id=restaurant.id) }}"
+            class="btn btn-primary"
+          >
+            <i class="bi bi-info-circle me-1"></i> View Details
+          </a>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="text-center mt-4" data-aos="fade-up">
+    <a
+      href="{{ url_for('restaurants_list') }}"
+      class="btn btn-outline-primary btn-lg view-all-btn"
+    >
+      <i class="bi bi-grid me-2"></i>View All Restaurants
+    </a>
+  </div>
+</section>
+{% endif %}
+
+<!-- CTA Section -->
+<section class="cta-section mt-5" data-aos="fade-up">
+  <div class="container text-center">
+    <h2 class="cta-title">Ready to Discover Amazing Restaurants?</h2>
+    <p class="cta-subtitle">
+      Join our community today and start exploring the best dining experiences
+      in your area.
+    </p>
+    {% if not session.user_id %}
+    <a href="{{ url_for('register') }}" class="btn btn-light btn-lg">
+      <i class="bi bi-person-plus me-2"></i>Sign Up Now
+    </a>
+    {% else %}
+    <a href="{{ url_for('recommendations') }}" class="btn btn-light btn-lg">
+      <i class="bi bi-star me-2"></i>Get Your Recommendations
+    </a>
+    {% endif %}
+  </div>
+</section>
+{% endblock %} {% block scripts %}
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    // Animate stats with counting effect
+    const animateValue = (id, start, end, duration) => {
+      const obj = document.getElementById(id);
+      if (!obj) return;
+
+      let startTimestamp = null;
+      const step = (timestamp) => {
+        if (!startTimestamp) startTimestamp = timestamp;
+        const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+        obj.innerHTML = Math.floor(progress * (end - start) + start);
+        if (progress < 1) {
+          window.requestAnimationFrame(step);
+        }
+      };
+      window.requestAnimationFrame(step);
+    };
+
+    // Intersection Observer to trigger animations when elements come into view
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          if (entry.target.id === 'restaurantCount') {
+            animateValue('restaurantCount', 0, {{ restaurants|length }}, 1500);
+          } else if (entry.target.id === 'cuisineCount') {
+            animateValue('cuisineCount', 0, {{ restaurants|map(attribute='cuisine')|unique|list|length }}, 1500);
+          } else if (entry.target.id === 'userCount') {
+            animateValue('userCount', 0, {{ user_count|default(100) }}, 1500);
+          }
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.5 });
+
+    // Observe stats elements
+    document.querySelectorAll('.stat-number').forEach(stat => {
+      observer.observe(stat);
+    });
+  });
+</script>
+{% endblock %}

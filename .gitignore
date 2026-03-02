@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+.env
+.venv
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Flask
+instance/
+.webassets-cache
+.flask_session/
+flask_session/
+
+# Database
+*.db
+*.sqlite3
+
+# VS Code
+.vscode/
+*.code-workspace
+
+# Project Specific
+static/uploads/
+static/cuisine_images/
+static/restaurant_images/
+# If you want to exclude the large source image folders, uncomment these:
+# restaurant images/
+# Restaurants Cuisines Images/
+
+# OS generated files
+.DS_Store
+Thumbs.db

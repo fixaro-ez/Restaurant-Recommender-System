@@ -1,0 +1,536 @@
+{% extends 'base.html' %} {% block title %}{% if existing_review %}Edit{% else
+%}Write{% endif %} Review - {{ restaurant.name }} - Restaurant Recommender{%
+endblock %} {% block head %} {{ super() }}
+<style>
+  :root {
+    --review-primary: #3498db;
+    --review-secondary: #2ecc71;
+    --review-accent: #f39c12;
+    --review-dark: #2c3e50;
+    --review-light: #f9f9f9;
+  }
+
+  .review-form-container {
+    max-width: 1200px;
+    margin: 2rem auto;
+  }
+  .review-form-header {
+    margin-bottom: 2rem;
+  }
+  .review-form-section {
+    padding: 2rem;
+    border-radius: 15px;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+    background-color: white;
+    margin-bottom: 2rem;
+    border: none;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .review-form-section:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+  }
+  .review-form-section::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 5px;
+    height: 100%;
+    background: linear-gradient(
+      to bottom,
+      var(--review-primary),
+      var(--review-secondary)
+    );
+  }
+  .restaurant-card {
+    border: none;
+    margin-bottom: 0;
+    border-radius: 15px;
+    overflow: hidden;
+    transition: all 0.3s ease;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+  }
+  .restaurant-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+  }
+  .restaurant-image {
+    height: 200px;
+    object-fit: cover;
+    border-radius: 15px 15px 0 0;
+  }
+  .restaurant-info {
+    padding: 1.5rem;
+    background: white;
+  }
+  .restaurant-name {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-bottom: 0.75rem;
+    color: var(--review-dark);
+  }
+  .restaurant-cuisine {
+    display: inline-block;
+    background-color: rgba(52, 152, 219, 0.1);
+    color: var(--review-primary);
+    padding: 0.25rem 0.75rem;
+    border-radius: 50px;
+    font-size: 0.875rem;
+    margin-bottom: 1rem;
+  }
+  .restaurant-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin: 1rem 0;
+  }
+  .restaurant-meta-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.9rem;
+    color: #6c757d;
+  }
+  .restaurant-meta-item i {
+    color: var(--review-primary);
+  }
+  .review-textarea {
+    min-height: 250px;
+    resize: vertical;
+    border-radius: 10px;
+    border-color: #e9ecef;
+    padding: 1rem;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+  }
+  .review-textarea:focus {
+    border-color: var(--review-primary);
+    box-shadow: 0 0 0 0.25rem rgba(52, 152, 219, 0.25);
+  }
+  .character-counter {
+    text-align: right;
+    font-size: 0.875rem;
+    color: #6c757d;
+    margin-top: 0.5rem;
+  }
+  .review-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 2rem;
+  }
+  .review-submit-btn {
+    min-width: 150px;
+    background: linear-gradient(135deg, var(--review-primary), #5dade2);
+    border: none;
+    padding: 0.75rem 1.5rem;
+    border-radius: 50px;
+    font-weight: 500;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+  }
+  .review-submit-btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 15px rgba(0, 0, 0, 0.15);
+    background: linear-gradient(135deg, #2980b9, #3498db);
+  }
+  .sentiment-analysis-card {
+    background: linear-gradient(
+      135deg,
+      rgba(243, 156, 18, 0.1),
+      rgba(46, 204, 113, 0.1)
+    );
+    border-radius: 15px;
+    padding: 2rem;
+    margin-top: 2rem;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+    border-left: 4px solid var(--review-accent);
+    transition: all 0.3s ease;
+  }
+  .sentiment-analysis-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+  }
+  .sentiment-analysis-title {
+    color: var(--review-dark);
+    margin-bottom: 1.5rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+  }
+  .sentiment-analysis-title i {
+    margin-right: 0.75rem;
+    color: var(--review-accent);
+    font-size: 1.5rem;
+  }
+  .sentiment-analysis-card p {
+    color: #495057;
+    line-height: 1.6;
+    margin-bottom: 1.5rem;
+  }
+  .sentiment-levels {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin-top: 1.5rem;
+  }
+  .sentiment-level {
+    display: flex;
+    align-items: center;
+    padding: 0.75rem 1rem;
+    border-radius: 10px;
+    transition: all 0.3s ease;
+  }
+  .sentiment-level:hover {
+    transform: translateX(5px);
+  }
+  .sentiment-level-negative {
+    background-color: rgba(231, 76, 60, 0.1);
+  }
+  .sentiment-level-neutral {
+    background-color: rgba(243, 156, 18, 0.1);
+  }
+  .sentiment-level-positive {
+    background-color: rgba(46, 204, 113, 0.1);
+  }
+  .sentiment-icon {
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    margin-right: 1rem;
+    font-size: 1.25rem;
+  }
+  .sentiment-icon-negative {
+    background-color: rgba(231, 76, 60, 0.2);
+    color: #e74c3c;
+  }
+  .sentiment-icon-neutral {
+    background-color: rgba(243, 156, 18, 0.2);
+    color: #f39c12;
+  }
+  .sentiment-icon-positive {
+    background-color: rgba(46, 204, 113, 0.2);
+    color: #2ecc71;
+  }
+  .sentiment-text {
+    flex: 1;
+  }
+  .sentiment-label {
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+    color: var(--review-dark);
+  }
+  .sentiment-description {
+    font-size: 0.9rem;
+    color: #6c757d;
+    margin-bottom: 0;
+  }
+  .breadcrumb {
+    background-color: transparent;
+    padding: 1rem 0;
+  }
+  .breadcrumb-item a {
+    color: var(--review-primary);
+    text-decoration: none;
+    transition: all 0.3s ease;
+  }
+  .breadcrumb-item a:hover {
+    color: var(--review-dark);
+  }
+  .breadcrumb-item.active {
+    color: var(--review-dark);
+    font-weight: 500;
+  }
+  @media (max-width: 768px) {
+    .review-form-section {
+      padding: 1.5rem;
+    }
+    .sentiment-levels {
+      gap: 0.75rem;
+    }
+    .sentiment-level {
+      padding: 0.5rem 0.75rem;
+    }
+    .sentiment-icon {
+      width: 35px;
+      height: 35px;
+      font-size: 1rem;
+    }
+  }
+  .tips-section {
+    margin-top: 2rem;
+    background: white;
+    border-radius: 15px;
+    padding: 1.5rem;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+  }
+  .tips-section h5 {
+    color: var(--review-dark);
+    font-weight: 600;
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 2px solid rgba(52, 152, 219, 0.1);
+  }
+  .tips-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .tips-list li {
+    display: flex;
+    align-items: flex-start;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+  }
+  .tips-list li:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+  .tips-list li i {
+    color: var(--review-secondary);
+    margin-right: 0.75rem;
+    margin-top: 0.25rem;
+    flex-shrink: 0;
+  }
+  .tips-list li span {
+    color: #495057;
+    line-height: 1.5;
+  }
+</style>
+{% endblock %} {% block content %}
+<div class="container review-form-container">
+  <div class="review-form-header" data-aos="fade-up">
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item">
+          <a href="{{ url_for('index') }}">Home</a>
+        </li>
+        <li class="breadcrumb-item">
+          <a href="{{ url_for('restaurants_list') }}">Restaurants</a>
+        </li>
+        <li class="breadcrumb-item">
+          <a
+            href="{{ url_for('restaurant_profile', restaurant_id=restaurant.id) }}"
+            >{{ restaurant.name }}</a
+          >
+        </li>
+        <li class="breadcrumb-item active" aria-current="page">
+          {% if existing_review %}Edit{% else %}Write{% endif %} Review
+        </li>
+      </ol>
+    </nav>
+
+    <h1 class="mt-4">
+      {% if existing_review %}Edit{% else %}Write{% endif %} a Review
+    </h1>
+    <p class="lead">Share your experience at {{ restaurant.name }}</p>
+  </div>
+
+  <div class="row">
+    <div class="col-lg-7">
+      <!-- Review Form -->
+      <div class="review-form-section" data-aos="fade-up">
+        <form method="post" id="reviewForm">
+          <div class="mb-4">
+            <label for="review_text" class="form-label fw-bold"
+              >Your Review</label
+            >
+            <div class="alert alert-info mb-3">
+              <i class="bi bi-info-circle me-2"></i>
+              <strong>Note:</strong> Our system will automatically analyze your
+              review text to determine a rating. Just share your honest
+              experience!
+            </div>
+            <textarea
+              class="form-control review-textarea"
+              id="review_text"
+              name="review_text"
+              placeholder="Tell us about your experience at this restaurant. What did you like or dislike? Would you recommend it to others?"
+              required
+              maxlength="2000"
+              oninput="updateCharacterCount(this)"
+            >
+{% if existing_review %}{{ existing_review.text }}{% endif %}</textarea
+            >
+            <div class="character-counter">
+              <span id="charCount">0</span>/2000 characters
+            </div>
+          </div>
+
+          <div class="review-actions">
+            <a
+              href="{{ url_for('restaurant_profile', restaurant_id=restaurant.id) }}"
+              class="btn btn-outline-secondary"
+            >
+              <i class="bi bi-arrow-left me-2"></i>Cancel
+            </a>
+            <button type="submit" class="btn btn-primary review-submit-btn">
+              <i
+                class="bi bi-{% if existing_review %}pencil-square{% else %}check-circle{% endif %} me-2"
+              ></i>
+              {% if existing_review %}Update{% else %}Submit{% endif %} Review
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Sentiment Analysis Info -->
+      <div
+        class="sentiment-analysis-card"
+        data-aos="fade-up"
+        data-aos-delay="100"
+      >
+        <h4 class="sentiment-analysis-title">
+          <i class="bi bi-magic"></i>
+          How Our Automatic Rating Works
+        </h4>
+        <p>
+          Our system uses advanced sentiment analysis to automatically determine
+          a rating based on your review text. You don't need to manually select
+          stars - just write your honest review!
+        </p>
+
+        <div class="sentiment-levels">
+          <div class="sentiment-level sentiment-level-negative">
+            <div class="sentiment-icon sentiment-icon-negative">
+              <i class="bi bi-emoji-frown"></i>
+            </div>
+            <div class="sentiment-text">
+              <div class="sentiment-label">Negative (1-2 Stars)</div>
+              <p class="sentiment-description">
+                For reviews expressing disappointment or criticism
+              </p>
+            </div>
+          </div>
+
+          <div class="sentiment-level sentiment-level-neutral">
+            <div class="sentiment-icon sentiment-icon-neutral">
+              <i class="bi bi-emoji-neutral"></i>
+            </div>
+            <div class="sentiment-text">
+              <div class="sentiment-label">Neutral (3 Stars)</div>
+              <p class="sentiment-description">
+                For balanced reviews with mixed opinions
+              </p>
+            </div>
+          </div>
+
+          <div class="sentiment-level sentiment-level-positive">
+            <div class="sentiment-icon sentiment-icon-positive">
+              <i class="bi bi-emoji-smile"></i>
+            </div>
+            <div class="sentiment-text">
+              <div class="sentiment-label">Positive (4-5 Stars)</div>
+              <p class="sentiment-description">
+                For reviews expressing satisfaction and praise
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <!-- Restaurant Info -->
+      <div class="review-form-section" data-aos="fade-left">
+        <div class="restaurant-card">
+          <img
+            src="{% if restaurant.image_url %}{{ url_for('static', filename=restaurant.image_url if 'restaurant_images/' in restaurant.image_url else 'restaurant_images/' + restaurant.image_url) }}{% else %}https://source.unsplash.com/500x300/?restaurant,food{% endif %}"
+            class="restaurant-image"
+            alt="{{ restaurant.name }}"
+          />
+          <div class="restaurant-info">
+            <h3 class="restaurant-name">{{ restaurant.name }}</h3>
+            <span class="restaurant-cuisine">{{ restaurant.cuisine }}</span>
+
+            <div class="restaurant-meta">
+              <div class="restaurant-meta-item">
+                <i class="bi bi-geo-alt"></i>
+                <span>{{ restaurant.location }}</span>
+              </div>
+              <div class="restaurant-meta-item">
+                <i class="bi bi-currency-dollar"></i>
+                <span>
+                  {% for i in range(restaurant.price) %}${% endfor %}
+                </span>
+              </div>
+            </div>
+
+            <p class="restaurant-description">{{ restaurant.profile }}</p>
+
+            <a
+              href="{{ url_for('restaurant_profile', restaurant_id=restaurant.id) }}"
+              class="btn btn-outline-primary w-100"
+            >
+              <i class="bi bi-arrow-left me-2"></i>Back to Restaurant
+            </a>
+          </div>
+        </div>
+
+        <div class="tips-section">
+          <h5>
+            <i class="bi bi-lightbulb me-2"></i>Tips for Writing a Helpful
+            Review
+          </h5>
+          <ul class="tips-list">
+            <li>
+              <i class="bi bi-check-circle-fill"></i>
+              <span>Be specific about your dining experience</span>
+            </li>
+            <li>
+              <i class="bi bi-check-circle-fill"></i>
+              <span>Mention the dishes you tried and their quality</span>
+            </li>
+            <li>
+              <i class="bi bi-check-circle-fill"></i>
+              <span
+                >Comment on service quality, ambiance, and value for money</span
+              >
+            </li>
+            <li>
+              <i class="bi bi-check-circle-fill"></i>
+              <span>Share honest and constructive feedback</span>
+            </li>
+            <li>
+              <i class="bi bi-check-circle-fill"></i>
+              <span>Keep the tone professional and respectful</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    // Initialize character count
+    const reviewTextarea = document.getElementById("review_text");
+    if (reviewTextarea) {
+      updateCharacterCount(reviewTextarea);
+    }
+  });
+
+  // Update character count
+  function updateCharacterCount(textarea) {
+    const charCount = document.getElementById("charCount");
+    if (charCount) {
+      const currentLength = textarea.value.length;
+      charCount.textContent = currentLength;
+
+      // Change color based on length
+      if (currentLength > 1500) {
+        charCount.style.color = "#e74c3c";
+      } else {
+        charCount.style.color = "#6c757d";
+      }
+    }
+  }
+</script>
+{% endblock %}

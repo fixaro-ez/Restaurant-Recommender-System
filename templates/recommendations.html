@@ -1,0 +1,393 @@
+{% extends 'base.html' %} {% block title %}Review-Based Recommendations -
+Restaurant Recommender{% endblock %} {% block head %} {{ super() }}
+<link
+  rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css"
+/>
+<style>
+  .recommendations-header {
+    background-color: #f8f9fa;
+    padding: 3rem 0;
+    margin-bottom: 2rem;
+    border-radius: 10px;
+  }
+  .recommendations-title {
+    font-size: 2.5rem;
+    font-weight: 700;
+    margin-bottom: 1rem;
+    color: #343a40;
+  }
+  .recommendations-subtitle {
+    font-size: 1.2rem;
+    color: #6c757d;
+    max-width: 700px;
+    margin: 0 auto 1.5rem;
+  }
+  .recommendations-actions {
+    margin-top: 1.5rem;
+  }
+  .restaurant-card {
+    height: 100%;
+    transition: transform 0.2s;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    margin-bottom: 2rem;
+  }
+  .restaurant-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+  }
+  .restaurant-img {
+    height: 200px;
+    object-fit: cover;
+    width: 100%;
+  }
+  .restaurant-badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 10;
+  }
+  .restaurant-rating {
+    color: #f39c12;
+    margin-right: 0.5rem;
+  }
+  .restaurant-price {
+    color: #2ecc71;
+  }
+  .restaurant-meta {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.5rem;
+  }
+  .restaurant-cuisine {
+    background-color: #e9ecef;
+    padding: 0.25rem 0.5rem;
+    border-radius: 20px;
+    font-size: 0.875rem;
+    color: #495057;
+  }
+  .restaurant-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 1rem;
+    border-top: 1px solid #e9ecef;
+    margin-top: 1rem;
+  }
+  .restaurant-reviews {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #28a745;
+  }
+  .filters-section {
+    background-color: white;
+    border-radius: 10px;
+    padding: 1.5rem;
+    margin-bottom: 2rem;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  }
+  .filters-title {
+    font-size: 1.25rem;
+    font-weight: 600;
+    margin-bottom: 1.5rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid #e9ecef;
+  }
+  .no-restaurants {
+    background-color: white;
+    border-radius: 10px;
+    padding: 3rem;
+    text-align: center;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  }
+  .no-restaurants i {
+    font-size: 4rem;
+    color: #6c757d;
+    margin-bottom: 1.5rem;
+  }
+  .no-restaurants h3 {
+    font-size: 1.5rem;
+    margin-bottom: 1rem;
+    color: #343a40;
+  }
+  .no-restaurants p {
+    color: #6c757d;
+    max-width: 500px;
+    margin: 0 auto 1.5rem;
+  }
+  .restaurant-actions {
+    display: flex;
+    gap: 0.5rem;
+  }
+  .carousel-indicators {
+    margin-bottom: 0;
+  }
+  .carousel-indicators button {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: rgba(255, 255, 255, 0.5);
+  }
+  .carousel-indicators button.active {
+    background-color: white;
+  }
+  .carousel-control-prev,
+  .carousel-control-next {
+    width: 10%;
+    opacity: 0.7;
+  }
+  .carousel-control-prev:hover,
+  .carousel-control-next:hover {
+    opacity: 1;
+  }
+  .carousel {
+    border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+  }
+  @media (max-width: 768px) {
+    .recommendations-header {
+      padding: 2rem 0;
+    }
+    .recommendations-title {
+      font-size: 2rem;
+    }
+  }
+  .carousel-img {
+    height: 200px;
+    object-fit: cover;
+  }
+  .carousel-caption {
+    padding: 5px;
+    border-radius: 5px;
+  }
+</style>
+{% endblock %} {% block content %}
+<!-- Recommendations Header -->
+<div class="recommendations-header text-center">
+  <div class="container">
+    <h1 class="recommendations-title">Top Rated Restaurants</h1>
+    <p class="recommendations-subtitle">
+      Discover the best restaurants based on customer reviews and ratings.
+    </p>
+
+    <div class="recommendations-actions">
+      <a
+        href="{{ url_for('location_recommendations') }}"
+        class="btn btn-outline-primary"
+      >
+        <i class="bi bi-geo-alt me-2"></i>Location-Based Recommendations
+      </a>
+      <a
+        href="{{ url_for('price_recommendations') }}"
+        class="btn btn-outline-primary ms-2"
+      >
+        <i class="bi bi-currency-dollar me-2"></i>Price-Based Recommendations
+      </a>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="row">
+    <!-- Sidebar with Filters -->
+    <div class="col-lg-3">
+      <div class="filters-section">
+        <h3 class="filters-title">Rating Filter</h3>
+
+        <form id="filterForm">
+          <div class="mb-3">
+            <label class="form-label">Minimum Rating</label>
+            <select class="form-select" id="ratingFilter">
+              <option value="0">All Restaurants</option>
+              <option value="3">3+ Stars</option>
+              <option value="4">4+ Stars</option>
+              <option value="4.5">4.5+ Stars</option>
+            </select>
+          </div>
+
+          <div class="d-grid">
+            <button
+              type="button"
+              class="btn btn-outline-primary"
+              id="resetFilters"
+            >
+              <i class="bi bi-arrow-counterclockwise me-2"></i>Reset Filter
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Main Content with Restaurants -->
+    <div class="col-lg-9">
+      {% if restaurants %}
+      <div class="row" id="restaurantsContainer">
+        {% for restaurant in restaurants %}
+        <div
+          class="col-md-6 col-lg-4 restaurant-item"
+          data-rating="{{ restaurant.avg_rating|default(0) }}"
+        >
+          <div class="card restaurant-card">
+            {% if restaurant.avg_rating and restaurant.avg_rating >= 4.5 %}
+            <span class="badge bg-success restaurant-badge">Top Rated</span>
+            {% endif %}
+
+            <!-- Include cuisine carousel -->
+            {% include 'cuisine_carousel.html' %}
+
+            <div class="card-body">
+              <h5 class="card-title">{{ restaurant.name }}</h5>
+
+              <div class="restaurant-meta">
+                <span class="restaurant-cuisine">{{ restaurant.cuisine }}</span>
+                <span class="restaurant-price">
+                  {% for i in range(restaurant.price) %}${% endfor %}
+                </span>
+              </div>
+
+              <div class="mt-2">
+                <span class="restaurant-rating">
+                  {% if restaurant.avg_rating %} {{
+                  "%.1f"|format(restaurant.avg_rating) }}
+                  <i class="bi bi-star-fill"></i>
+                  {% else %} No ratings {% endif %}
+                </span>
+                {% if restaurant.review_count %}
+                <span class="text-muted"
+                  >({{ restaurant.review_count }} reviews)</span
+                >
+                {% endif %}
+              </div>
+
+              <p class="card-text mt-2">
+                {{ restaurant.profile[:100] }}{% if restaurant.profile|length >
+                100 %}...{% endif %}
+              </p>
+
+              <div class="restaurant-footer">
+                <span class="restaurant-reviews">
+                  {% if restaurant.review_count %}
+                  <i class="bi bi-chat-left-text-fill me-1"></i>{{
+                  restaurant.review_count }} Reviews {% else %}
+                  <i class="bi bi-chat-left-text me-1"></i>No Reviews {% endif
+                  %}
+                </span>
+                <div class="restaurant-actions">
+                  <a
+                    href="{{ url_for('restaurant_profile', restaurant_id=restaurant.id) }}"
+                    class="btn btn-sm btn-primary"
+                  >
+                    View
+                  </a>
+                  <a
+                    href="{{ url_for('add_review', restaurant_id=restaurant.id) }}"
+                    class="btn btn-sm btn-outline-primary"
+                  >
+                    Review
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="no-restaurants">
+        <i class="bi bi-search"></i>
+        <h3>No restaurants found!</h3>
+        <p>
+          We couldn't find any restaurants with reviews. Be the first to add a
+          review!
+        </p>
+        <div
+          class="d-flex flex-column flex-md-row justify-content-center gap-3"
+        >
+          <a href="{{ url_for('restaurants_list') }}" class="btn btn-primary">
+            <i class="bi bi-list me-2"></i>Browse All Restaurants
+          </a>
+          <a
+            href="{{ url_for('location_recommendations') }}"
+            class="btn btn-outline-primary"
+          >
+            <i class="bi bi-geo-alt me-2"></i>Try Location-Based
+          </a>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    // Initialize filter
+    const ratingFilter = document.getElementById("ratingFilter");
+
+    // Rating filter
+    if (ratingFilter) {
+      ratingFilter.addEventListener("change", filterRestaurants);
+    }
+
+    // Reset filter
+    const resetButton = document.getElementById("resetFilters");
+    if (resetButton) {
+      resetButton.addEventListener("click", function () {
+        if (ratingFilter) ratingFilter.value = "0";
+        filterRestaurants();
+      });
+    }
+
+    // Initialize carousels
+    const carousels = document.querySelectorAll(".carousel");
+    carousels.forEach((carousel) => {
+      new bootstrap.Carousel(carousel, {
+        interval: 5000,
+        wrap: true,
+        touch: true,
+      });
+    });
+
+    // Filter function
+    function filterRestaurants() {
+      const minRating = ratingFilter ? parseFloat(ratingFilter.value) : 0;
+      const items = document.querySelectorAll(".restaurant-item");
+      let visibleCount = 0;
+
+      items.forEach((item) => {
+        const rating = parseFloat(item.dataset.rating || 0);
+        const ratingMatch = rating >= minRating;
+
+        if (ratingMatch) {
+          item.style.display = "";
+          visibleCount++;
+        } else {
+          item.style.display = "none";
+        }
+      });
+
+      // Show message if no results
+      const container = document.getElementById("restaurantsContainer");
+      let noResultsMessage = document.getElementById("noResultsMessage");
+
+      if (visibleCount === 0 && container) {
+        if (!noResultsMessage) {
+          noResultsMessage = document.createElement("div");
+          noResultsMessage.id = "noResultsMessage";
+          noResultsMessage.className = "col-12 text-center py-5";
+          noResultsMessage.innerHTML = `
+            <div class="alert alert-info">
+              <i class="bi bi-info-circle me-2"></i>
+              No restaurants match your rating filter. Try lowering the minimum rating to see more results.
+            </div>
+          `;
+          container.appendChild(noResultsMessage);
+        }
+      } else if (noResultsMessage) {
+        noResultsMessage.remove();
+      }
+    }
+  });
+</script>
+{% endblock %}

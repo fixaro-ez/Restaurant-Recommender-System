@@ -1,0 +1,337 @@
+{% extends 'base.html' %}
+
+{% block title %}Restaurants - Restaurant Recommender{% endblock %}
+
+{% block head %}
+{{ super() }}
+<style>
+    .restaurants-header {
+        background: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)), url('https://source.unsplash.com/1600x400/?restaurant,dining');
+        background-size: cover;
+        background-position: center;
+        color: white;
+        padding: 4rem 0;
+        margin-bottom: 2rem;
+        border-radius: 10px;
+        position: relative;
+    }
+    
+    .filter-card {
+        border-radius: 15px;
+        overflow: hidden;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        margin-bottom: 2rem;
+        border: none;
+        transition: all 0.3s ease;
+    }
+    
+    .filter-card:hover {
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+    }
+    
+    .filter-header {
+        background-color: rgba(52, 152, 219, 0.05);
+        border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+        padding: 1rem 1.5rem;
+    }
+    
+    .filter-title {
+        margin-bottom: 0;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+    }
+    
+    .filter-icon {
+        margin-right: 0.75rem;
+        color: var(--primary-color);
+    }
+    
+    .restaurant-card {
+        border-radius: 15px;
+        overflow: hidden;
+        height: 100%;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        border: none;
+        transition: all 0.3s ease;
+        position: relative;
+    }
+    
+    .restaurant-card:hover {
+        transform: translateY(-10px);
+        box-shadow: 0 15px 30px rgba(0, 0, 0, 0.15);
+    }
+    
+    .restaurant-img {
+        height: 200px;
+        object-fit: cover;
+    }
+    
+    .restaurant-badge {
+        position: absolute;
+        top: 15px;
+        right: 15px;
+        z-index: 10;
+    }
+    
+    .restaurant-cuisine {
+        display: inline-block;
+        background-color: rgba(52, 152, 219, 0.1);
+        color: var(--primary-color);
+        padding: 0.25rem 0.75rem;
+        border-radius: 50px;
+        font-size: 0.875rem;
+        margin-bottom: 0.75rem;
+    }
+    
+    .restaurant-price {
+        color: var(--primary-color);
+        font-weight: 600;
+        margin-bottom: 0.75rem;
+    }
+    
+    .restaurant-location {
+        display: flex;
+        align-items: flex-start;
+        margin-bottom: 0.75rem;
+        font-size: 0.9rem;
+        color: var(--light-text);
+    }
+    
+    .restaurant-location i {
+        margin-right: 0.5rem;
+        margin-top: 0.25rem;
+        flex-shrink: 0;
+    }
+    
+    .restaurant-description {
+        margin-bottom: 1.5rem;
+        color: var(--text-color);
+    }
+    
+    .restaurant-footer {
+        background-color: white;
+        border-top: 1px solid rgba(0, 0, 0, 0.05);
+        padding: 1rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    
+    .view-btn {
+        display: inline-flex;
+        align-items: center;
+        transition: all 0.3s ease;
+    }
+    
+    .view-btn i {
+        margin-left: 0.5rem;
+        transition: transform 0.3s ease;
+    }
+    
+    .view-btn:hover i {
+        transform: translateX(3px);
+    }
+    
+    .no-results {
+        background-color: white;
+        border-radius: 15px;
+        padding: 3rem;
+        text-align: center;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+    }
+    
+    .no-results i {
+        font-size: 4rem;
+        color: var(--light-text);
+        margin-bottom: 1.5rem;
+    }
+    
+    .no-results h3 {
+        font-weight: 600;
+        margin-bottom: 1rem;
+    }
+    
+    .no-results p {
+        color: var(--light-text);
+        max-width: 500px;
+        margin: 0 auto 1.5rem;
+    }
+    
+    .filter-btn {
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .filter-btn::after {
+        content: '';
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        top: 0;
+        left: -100%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+        transition: all 0.6s ease;
+    }
+    
+    .filter-btn:hover::after {
+        left: 100%;
+    }
+    
+    .restaurant-count {
+        background-color: var(--light-color);
+        padding: 0.5rem 1rem;
+        border-radius: 50px;
+        font-size: 0.9rem;
+        color: var(--text-color);
+        display: inline-flex;
+        align-items: center;
+        margin-bottom: 1.5rem;
+    }
+    
+    .restaurant-count i {
+        margin-right: 0.5rem;
+        color: var(--primary-color);
+    }
+    
+    @media (max-width: 768px) {
+        .restaurants-header {
+            padding: 3rem 0;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Restaurants Header -->
+<div class="restaurants-header text-center" data-aos="fade-up">
+    <div class="container">
+        <h1 class="display-4 mb-3">Discover Amazing Restaurants</h1>
+        <p class="lead">
+            Explore our curated selection of restaurants and find your next favorite dining spot.
+        </p>
+    </div>
+</div>
+
+<div class="container">
+    <!-- Filters -->
+    <div class="filter-card" data-aos="fade-up">
+        <div class="filter-header">
+            <h5 class="filter-title">
+                <i class="bi bi-funnel-fill filter-icon"></i>Filter Restaurants
+            </h5>
+        </div>
+        <div class="card-body">
+            <form method="get" action="{{ url_for('restaurants_list') }}" class="row g-3">
+                <div class="col-md-4">
+                    <label for="cuisine" class="form-label">Cuisine</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-egg-fried"></i></span>
+                        <select class="form-select" id="cuisine" name="cuisine">
+                            <option value="">All Cuisines</option>
+                            {% for cuisine in cuisines %}
+                            <option value="{{ cuisine }}" {% if selected_cuisine == cuisine %}selected{% endif %}>{{ cuisine }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <label for="price" class="form-label">Price Range</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-currency-dollar"></i></span>
+                        <select class="form-select" id="price" name="price">
+                            <option value="">All Prices</option>
+                            <option value="1" {% if selected_price == '1' %}selected{% endif %}>$ (Budget)</option>
+                            <option value="2" {% if selected_price == '2' %}selected{% endif %}>$$ (Moderate)</option>
+                            <option value="3" {% if selected_price == '3' %}selected{% endif %}>$$$ (Expensive)</option>
+                            <option value="4" {% if selected_price == '4' %}selected{% endif %}>$$$$ (Very Expensive)</option>
+                            <option value="5" {% if selected_price == '5' %}selected{% endif %}>$$$$$ (Luxury)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="col-md-4 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary filter-btn me-2">
+                        <i class="bi bi-search me-2"></i>Apply Filters
+                    </button>
+                    <a href="{{ url_for('restaurants_list') }}" class="btn btn-outline-secondary">
+                        <i class="bi bi-x-circle me-2"></i>Clear
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Restaurant Count -->
+    {% if restaurants %}
+    <div class="restaurant-count" data-aos="fade-up">
+        <i class="bi bi-shop"></i>Showing {{ restaurants|length }} restaurant{% if restaurants|length != 1 %}s{% endif %}
+        {% if selected_cuisine or selected_price %}
+            {% if selected_cuisine and selected_price %}
+                in {{ selected_cuisine }} cuisine with price {{ selected_price }}
+            {% elif selected_cuisine %}
+                in {{ selected_cuisine }} cuisine
+            {% elif selected_price %}
+                with price {{ selected_price }}
+            {% endif %}
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- Restaurant List -->
+    <div class="row g-4 mt-4">
+        {% for restaurant in restaurants %}
+        <div class="col-md-6 col-lg-4" data-aos="fade-up" data-aos-delay="{{ loop.index * 100 }}">
+            <div class="card restaurant-card">
+                <img src="{% if restaurant.image_url %}{{ url_for('static', filename=restaurant.image_url if 'restaurant_images/' in restaurant.image_url else 'restaurant_images/' + restaurant.image_url) }}{% else %}https://source.unsplash.com/500x300/?restaurant,food{% endif %}"
+                     class="card-img-top restaurant-img" alt="{{ restaurant.name }}">
+                <div class="restaurant-badge">
+                    <span class="badge bg-light text-dark">
+                        {% set dollar_signs = '$' * restaurant.price %}
+                        {{ dollar_signs }}
+                    </span>
+                </div>
+                <div class="card-body">
+                    <span class="restaurant-cuisine">{{ restaurant.cuisine }}</span>
+                    <h5 class="card-title">{{ restaurant.name }}</h5>
+                    <div class="restaurant-location">
+                        <i class="bi bi-geo-alt"></i>
+                        <span>{{ restaurant.location }}</span>
+                    </div>
+                    <p class="restaurant-description">
+                        {{ restaurant.profile[:100] }}{% if restaurant.profile|length > 100 %}...{% endif %}
+                    </p>
+                </div>
+                <div class="restaurant-footer">
+                    <a href="{{ url_for('restaurant_profile', restaurant_id=restaurant.id) }}" class="btn btn-primary view-btn">
+                        View Details <i class="bi bi-arrow-right"></i>
+                    </a>
+                    {% if session.user_id %}
+                    <a href="{{ url_for('add_review', restaurant_id=restaurant.id) }}" class="btn btn-outline-primary">
+                        <i class="bi bi-pencil"></i> Review
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Add hover effect to restaurant cards
+        const restaurantCards = document.querySelectorAll('.restaurant-card');
+        restaurantCards.forEach(card => {
+            card.addEventListener('mouseenter', function() {
+                this.style.transform = 'translateY(-10px)';
+            });
+            
+            card.addEventListener('mouseleave', function() {
+                this.style.transform = '';
+            });
+        });
+    });
+</script>
+{% endblock %} 

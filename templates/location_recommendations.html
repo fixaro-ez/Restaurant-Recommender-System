@@ -1,0 +1,522 @@
+{% extends 'base.html' %}
+
+{% block title %}Location Recommendations - Restaurant Recommender{% endblock %}
+
+{% block head %}
+{{ super() }}
+<!-- Bootstrap Icons -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+<!-- Leaflet CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<style>
+    .location-header {
+        background-color: #f8f9fa;
+        padding: 2rem 0;
+        margin-bottom: 2rem;
+        border-radius: 10px;
+    }
+    .location-title {
+        font-size: 2.5rem;
+        font-weight: 700;
+        margin-bottom: 1rem;
+        color: #343a40;
+    }
+    .location-subtitle {
+        font-size: 1.2rem;
+        color: #6c757d;
+        max-width: 700px;
+        margin: 0 auto 1.5rem;
+    }
+    #map-container {
+        height: 400px;
+        border-radius: 10px;
+        overflow: hidden;
+        margin-bottom: 2rem;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+    .search-card {
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        margin-bottom: 2rem;
+    }
+    .search-card-header {
+        background-color: #f8f9fa;
+        padding: 1rem;
+        border-bottom: 1px solid #e9ecef;
+    }
+    .search-card-body {
+        padding: 1.5rem;
+    }
+    .restaurant-card {
+        height: 100%;
+        transition: transform 0.2s;
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        margin-bottom: 2rem;
+        position: relative;
+    }
+    .restaurant-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+    }
+    .restaurant-img {
+        height: 180px;
+        object-fit: cover;
+    }
+    .restaurant-distance {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        background-color: rgba(0, 0, 0, 0.7);
+        color: white;
+        padding: 0.25rem 0.5rem;
+        border-radius: 20px;
+        font-size: 0.875rem;
+    }
+    .restaurant-meta {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 0.5rem;
+    }
+    .restaurant-cuisine {
+        background-color: #e9ecef;
+        padding: 0.25rem 0.5rem;
+        border-radius: 20px;
+        font-size: 0.875rem;
+        color: #495057;
+    }
+    .restaurant-price {
+        color: #28a745;
+    }
+    .no-results {
+        background-color: white;
+        border-radius: 10px;
+        padding: 3rem;
+        text-align: center;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+    .no-results i {
+        font-size: 4rem;
+        color: #6c757d;
+        margin-bottom: 1.5rem;
+    }
+    .no-results h3 {
+        font-size: 1.5rem;
+        margin-bottom: 1rem;
+        color: #343a40;
+    }
+    .no-results p {
+        color: #6c757d;
+        max-width: 500px;
+        margin: 0 auto 1.5rem;
+    }
+    .location-feedback {
+        margin-top: 0.5rem;
+        display: none;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Location Header -->
+<div class="location-header text-center">
+    <div class="container">
+        <h1 class="location-title">Find Restaurants Near You</h1>
+        <p class="location-subtitle">
+            Discover great restaurants in your area based on your location and preferences.
+        </p>
+    </div>
+</div>
+
+<div class="container">
+    <!-- Search Form -->
+    <div class="search-card">
+        <div class="search-card-header">
+            <h5 class="mb-0">Search Parameters</h5>
+        </div>
+        <div class="search-card-body">
+            <form method="post" action="{{ url_for('location_recommendations') }}" id="searchForm">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="location" class="form-label">Location</label>
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="location" name="location" 
+                                placeholder="Enter a location (e.g., New York, NY)" 
+                                value="{{ location }}" required>
+                            <button class="btn btn-outline-secondary" type="button" id="geocodeButton">
+                                <i class="bi bi-geo-alt"></i> Locate
+                            </button>
+                            <button class="btn btn-outline-secondary" type="button" id="useCurrentLocation">
+                                <i class="bi bi-cursor"></i> Current
+                            </button>
+                        </div>
+                        <div class="alert alert-success location-feedback" id="locationSuccess">
+                            Location found! Map updated below.
+                        </div>
+                        <div class="alert alert-danger location-feedback" id="locationError">
+                            Could not find this location. Please try a different address or location name.
+                        </div>
+                        
+                        <!-- Hidden inputs for coordinates -->
+                        <input type="hidden" id="latitude" name="latitude" value="{{ lat }}">
+                        <input type="hidden" id="longitude" name="longitude" value="{{ lon }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="radius" class="form-label">Search Radius</label>
+                        <input type="range" class="form-range" id="radius" name="radius" 
+                            min="1" max="50" step="1" value="{{ radius or 10 }}">
+                        <div class="d-flex justify-content-between">
+                            <small>1 km</small>
+                            <small id="radiusValue">{{ radius or 10 }} km</small>
+                            <small>50 km</small>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="cuisine" class="form-label">Cuisine</label>
+                        <select class="form-select" id="cuisine" name="cuisine">
+                            <option value="">All Cuisines</option>
+                            {% for cuisine in cuisines %}
+                            <option value="{{ cuisine }}" {% if selected_cuisine == cuisine %}selected{% endif %}>{{ cuisine }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="min_price" class="form-label">Minimum Price</label>
+                        <select class="form-select" id="min_price" name="min_price">
+                            <option value="1" {% if min_price == 1 %}selected{% endif %}>$ (Budget)</option>
+                            <option value="2" {% if min_price == 2 %}selected{% endif %}>$$ (Moderate)</option>
+                            <option value="3" {% if min_price == 3 %}selected{% endif %}>$$$ (Expensive)</option>
+                            <option value="4" {% if min_price == 4 %}selected{% endif %}>$$$$ (Very Expensive)</option>
+                            <option value="5" {% if min_price == 5 %}selected{% endif %}>$$$$$ (Luxury)</option>
+                        </select>
+                        <div class="form-text">
+                            Select the minimum price level for restaurants
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="max_price" class="form-label">Maximum Price</label>
+                        <select class="form-select" id="max_price" name="max_price">
+                            <option value="1" {% if max_price == 1 %}selected{% endif %}>$ (Budget)</option>
+                            <option value="2" {% if max_price == 2 %}selected{% endif %}>$$ (Moderate)</option>
+                            <option value="3" {% if max_price == 3 %}selected{% endif %}>$$$ (Expensive)</option>
+                            <option value="4" {% if max_price == 4 %}selected{% endif %}>$$$$ (Very Expensive)</option>
+                            <option value="5" {% if max_price == 5 %}selected{% endif %}>$$$$$ (Luxury)</option>
+                        </select>
+                        <div class="form-text">
+                            Select the maximum price level for restaurants
+                        </div>
+                    </div>
+                    <div class="col-12 d-flex justify-content-end">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-search me-2"></i>Find Restaurants
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Map View -->
+    {% if lat and lon %}
+    <div id="map-container"></div>
+    {% endif %}
+
+    <!-- Results -->
+    {% if restaurants %}
+    <div class="mb-4">
+        <h2>Results for {{ location }}</h2>
+        <p>Found {{ restaurants|length }} restaurants within {{ radius }} km</p>
+    </div>
+
+    <div class="row">
+        {% for restaurant in restaurants %}
+        <div class="col-md-4 mb-4">
+            <div class="card restaurant-card">
+                <img src="{% if restaurant.image_url %}{{ url_for('static', filename=restaurant.image_url if 'restaurant_images/' in restaurant.image_url else 'restaurant_images/' + restaurant.image_url) }}{% else %}https://source.unsplash.com/500x300/?{{ restaurant.cuisine }},food{% endif %}" class="restaurant-img" alt="{{ restaurant.name }}">
+                <span class="restaurant-distance">
+                    <i class="bi bi-geo-alt me-1"></i>{{ "%.1f"|format(restaurant.distance) }} km
+                </span>
+                <div class="card-body">
+                    <h5 class="card-title">{{ restaurant.name }}</h5>
+                    
+                    <div class="restaurant-meta">
+                        <span class="restaurant-cuisine">{{ restaurant.cuisine }}</span>
+                        <span class="restaurant-price">
+                            {% for i in range(restaurant.price) %}${% endfor %}
+                        </span>
+                    </div>
+                    
+                    <p class="card-text">
+                        {{ restaurant.profile[:100] }}{% if restaurant.profile|length > 100 %}...{% endif %}
+                    </p>
+                    
+                    <div class="d-flex justify-content-between align-items-center mt-3">
+                        <a href="{{ url_for('restaurant_profile', restaurant_id=restaurant.id) }}" class="btn btn-primary">
+                            <i class="bi bi-info-circle me-1"></i>View Details
+                        </a>
+                        <a href="{{ url_for('add_review', restaurant_id=restaurant.id) }}" class="btn btn-outline-primary">
+                            <i class="bi bi-pencil me-1"></i>Review
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% elif location %}
+    <div class="no-results">
+        <i class="bi bi-geo-alt"></i>
+        <h3>No restaurants found!</h3>
+        <p>We couldn't find any restaurants matching your criteria. Try adjusting your search parameters:</p>
+        <ul class="text-start mx-auto" style="max-width: 400px;">
+            <li>Increase the search radius</li>
+            <li>Try a different location</li>
+            <li>Broaden your price range</li>
+            <li>Select a different cuisine or try "All Cuisines"</li>
+        </ul>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Update radius value display
+        const radiusSlider = document.getElementById('radius');
+        const radiusValue = document.getElementById('radiusValue');
+        
+        radiusSlider.addEventListener('input', function() {
+            radiusValue.textContent = this.value + ' km';
+            if (map && centerMarker) {
+                updateRadiusCircle(this.value);
+            }
+        });
+        
+        // Validate price range
+        const minPriceSelect = document.getElementById('min_price');
+        const maxPriceSelect = document.getElementById('max_price');
+        
+        if (minPriceSelect && maxPriceSelect) {
+            // Ensure min_price <= max_price when min_price changes
+            minPriceSelect.addEventListener('change', function() {
+                const minPrice = parseInt(this.value);
+                const maxPrice = parseInt(maxPriceSelect.value);
+                
+                if (minPrice > maxPrice) {
+                    maxPriceSelect.value = minPrice;
+                }
+            });
+            
+            // Ensure max_price >= min_price when max_price changes
+            maxPriceSelect.addEventListener('change', function() {
+                const minPrice = parseInt(minPriceSelect.value);
+                const maxPrice = parseInt(this.value);
+                
+                if (maxPrice < minPrice) {
+                    minPriceSelect.value = maxPrice;
+                }
+            });
+            
+            // Validate form before submission
+            document.getElementById('searchForm').addEventListener('submit', function(e) {
+                const minPrice = parseInt(minPriceSelect.value);
+                const maxPrice = parseInt(maxPriceSelect.value);
+                
+                if (minPrice > maxPrice) {
+                    e.preventDefault();
+                    alert('Minimum price cannot be greater than maximum price');
+                }
+            });
+        }
+        
+        // Initialize map if coordinates are available
+        let map, centerMarker, radiusCircle;
+        const lat = document.getElementById('latitude').value;
+        const lon = document.getElementById('longitude').value;
+        
+        if (lat && lon) {
+            initMap(parseFloat(lat), parseFloat(lon));
+        }
+        
+        function initMap(lat, lon) {
+            // Initialize map
+            map = L.map('map-container').setView([lat, lon], 13);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            }).addTo(map);
+            
+            // Add center marker
+            centerMarker = L.marker([lat, lon]).addTo(map)
+                .bindPopup('Your location')
+                .openPopup();
+            
+            // Add radius circle
+            updateRadiusCircle(document.getElementById('radius').value);
+            
+            // Add restaurant markers
+            {% if restaurants %}
+                {% for restaurant in restaurants %}
+                    {% if restaurant.latitude and restaurant.longitude %}
+                        L.marker([{{ restaurant.latitude }}, {{ restaurant.longitude }}])
+                            .addTo(map)
+                            .bindPopup(
+                                '<strong>{{ restaurant.name }}</strong><br>' +
+                                '{{ restaurant.cuisine }} • ' +
+                                '{% for i in range(restaurant.price) %}${% endfor %}<br>' +
+                                '{{ "%.1f"|format(restaurant.distance) }} km away<br>' +
+                                '<a href="{{ url_for("restaurant_profile", restaurant_id=restaurant.id) }}">View Details</a>'
+                            );
+                    {% endif %}
+                {% endfor %}
+            {% endif %}
+        }
+        
+        function updateRadiusCircle(radiusKm) {
+            const radiusMeters = radiusKm * 1000;
+            
+            if (radiusCircle) {
+                map.removeLayer(radiusCircle);
+            }
+            
+            radiusCircle = L.circle(centerMarker.getLatLng(), {
+                radius: radiusMeters,
+                color: '#0d6efd',
+                fillColor: '#0d6efd',
+                fillOpacity: 0.1
+            }).addTo(map);
+        }
+        
+        // Geocode button click handler
+        document.getElementById('geocodeButton').addEventListener('click', function(e) {
+            e.preventDefault();
+            const locationInput = document.getElementById('location').value;
+            
+            if (!locationInput) {
+                showLocationError();
+                return;
+            }
+            
+            // Make AJAX request to geocode the address
+            fetch(`/api/geocode?address=${encodeURIComponent(locationInput)}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error || !data.latitude || !data.longitude) {
+                        showLocationError();
+                        return;
+                    }
+                    
+                    // Update hidden inputs
+                    document.getElementById('latitude').value = data.latitude;
+                    document.getElementById('longitude').value = data.longitude;
+                    
+                    // Initialize or update map
+                    if (!map) {
+                        initMap(data.latitude, data.longitude);
+                    } else {
+                        map.setView([data.latitude, data.longitude], 13);
+                        centerMarker.setLatLng([data.latitude, data.longitude]);
+                        updateRadiusCircle(document.getElementById('radius').value);
+                    }
+                    
+                    // Show success message
+                    showLocationSuccess();
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    showLocationError();
+                });
+        });
+        
+        // Use current location button
+        document.getElementById('useCurrentLocation').addEventListener('click', function(e) {
+            e.preventDefault();
+            useCurrentLocation();
+        });
+        
+        // Show location error message
+        function showLocationError() {
+            document.getElementById('locationSuccess').style.display = 'none';
+            document.getElementById('locationError').style.display = 'block';
+        }
+        
+        // Show location success message
+        function showLocationSuccess() {
+            document.getElementById('locationError').style.display = 'none';
+            document.getElementById('locationSuccess').style.display = 'block';
+        }
+
+        // Automatically use current location if no location is specified
+        const locationInput = document.getElementById('location');
+        const restaurantsExist = {{ 1 if restaurants else 0 }};
+        
+        if (locationInput && locationInput.value === '' && !restaurantsExist) {
+            // Use current location automatically
+            useCurrentLocation();
+            
+            // Auto-submit the form after a short delay to allow geolocation to complete
+            setTimeout(function() {
+                if (document.getElementById('location').value !== '') {
+                    document.getElementById('searchForm').submit();
+                }
+            }, 1500);
+        }
+
+        // Function to get current location
+        function useCurrentLocation() {
+            if (!navigator.geolocation) {
+                console.log('Geolocation is not supported by your browser');
+                return;
+            }
+            
+            navigator.geolocation.getCurrentPosition(
+                function(position) {
+                    const lat = position.coords.latitude;
+                    const lon = position.coords.longitude;
+                    
+                    // Update hidden inputs
+                    document.getElementById('latitude').value = lat;
+                    document.getElementById('longitude').value = lon;
+                    
+                    // Reverse geocode to get address
+                    fetch(`/api/reverse_geocode?lat=${lat}&lon=${lon}`)
+                        .then(response => response.json())
+                        .then(data => {
+                            if (!data.error && data.address) {
+                                document.getElementById('location').value = data.address;
+                            } else {
+                                document.getElementById('location').value = `${lat.toFixed(6)}, ${lon.toFixed(6)}`;
+                            }
+                        })
+                        .catch(error => {
+                            console.error('Error:', error);
+                            document.getElementById('location').value = `${lat.toFixed(6)}, ${lon.toFixed(6)}`;
+                        });
+                    
+                    // Initialize or update map
+                    if (!map) {
+                        initMap(lat, lon);
+                    } else {
+                        map.setView([lat, lon], 13);
+                        centerMarker.setLatLng([lat, lon]);
+                        updateRadiusCircle(document.getElementById('radius').value);
+                    }
+                    
+                    // Show success message
+                    showLocationSuccess();
+                },
+                function(error) {
+                    console.error('Error getting location:', error);
+                },
+                {
+                    enableHighAccuracy: true,
+                    timeout: 5000,
+                    maximumAge: 0
+                }
+            );
+        }
+    });
+</script>
+{% endblock %} 

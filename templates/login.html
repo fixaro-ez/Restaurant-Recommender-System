@@ -1,0 +1,123 @@
+{% extends 'base.html' %} {% block title %}Login - Restaurant Recommender{%
+endblock %} {% block head %} {{ super() }}
+<style>
+  .login-container {
+    max-width: 500px;
+    margin: 2rem auto;
+    padding: 2rem;
+    border-radius: 10px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    background-color: #fff;
+  }
+  .form-floating {
+    margin-bottom: 1rem;
+  }
+  .login-header {
+    text-align: center;
+    margin-bottom: 2rem;
+  }
+  .login-header h2 {
+    color: #343a40;
+    font-weight: 600;
+  }
+  .login-header p {
+    color: #6c757d;
+  }
+  .btn-login {
+    width: 100%;
+    padding: 0.75rem;
+    font-weight: 600;
+  }
+  .login-footer {
+    text-align: center;
+    margin-top: 1.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid #e9ecef;
+  }
+</style>
+{% endblock %} {% block content %}
+<div class="container">
+  <div class="login-container">
+    <div class="login-header">
+      <h2>Welcome Back</h2>
+      <p>Sign in to continue to Restaurant Recommender</p>
+    </div>
+
+    <form method="post" class="needs-validation" novalidate>
+      <div class="form-floating">
+        <input
+          type="text"
+          class="form-control"
+          id="username"
+          name="username"
+          placeholder="Username"
+          required
+        />
+        <label for="username">Username</label>
+        <div class="invalid-feedback">Please enter your username.</div>
+      </div>
+
+      <div class="form-floating">
+        <input
+          type="password"
+          class="form-control"
+          id="password"
+          name="password"
+          placeholder="Password"
+          required
+        />
+        <label for="password">Password</label>
+        <div class="invalid-feedback">Please enter your password.</div>
+      </div>
+
+      <div class="form-check mb-3">
+        <input
+          class="form-check-input"
+          type="checkbox"
+          value="remember-me"
+          id="remember-me"
+          name="remember-me"
+        />
+        <label class="form-check-label" for="remember-me"> Remember me </label>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-login">Sign In</button>
+    </form>
+
+    <div class="login-footer">
+      <p class="mb-1">
+        Don't have an account?
+        <a href="{{ url_for('register') }}">Register here</a>
+      </p>
+      <p class="mb-0"><a href="#">Forgot password?</a></p>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Form validation script
+  (function () {
+    "use strict";
+    window.addEventListener(
+      "load",
+      function () {
+        var forms = document.getElementsByClassName("needs-validation");
+        var validation = Array.prototype.filter.call(forms, function (form) {
+          form.addEventListener(
+            "submit",
+            function (event) {
+              if (form.checkValidity() === false) {
+                event.preventDefault();
+                event.stopPropagation();
+              }
+              form.classList.add("was-validated");
+            },
+            false
+          );
+        });
+      },
+      false
+    );
+  })();
+</script>
+{% endblock %}

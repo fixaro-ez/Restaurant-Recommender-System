@@ -1,0 +1,237 @@
+{% extends 'base.html' %} {% block title %}Register - Restaurant Recommender{%
+endblock %} {% block head %} {{ super() }}
+<style>
+  .register-container {
+    max-width: 600px;
+    margin: 2rem auto;
+    padding: 2rem;
+    border-radius: 10px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    background-color: #fff;
+  }
+  .form-floating {
+    margin-bottom: 1rem;
+  }
+  .register-header {
+    text-align: center;
+    margin-bottom: 2rem;
+  }
+  .register-header h2 {
+    color: #343a40;
+    font-weight: 600;
+  }
+  .register-header p {
+    color: #6c757d;
+  }
+  .btn-register {
+    width: 100%;
+    padding: 0.75rem;
+    font-weight: 600;
+  }
+  .register-footer {
+    text-align: center;
+    margin-top: 1.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid #e9ecef;
+  }
+  .password-requirements {
+    font-size: 0.875rem;
+    color: #6c757d;
+    margin-top: 0.5rem;
+  }
+  .password-match-feedback {
+    display: none;
+    font-size: 0.875rem;
+  }
+</style>
+{% endblock %} {% block content %}
+<div class="container">
+  <div class="register-container">
+    <div class="register-header">
+      <h2>Create an Account</h2>
+      <p>
+        Join Restaurant Recommender to discover and review great restaurants
+      </p>
+    </div>
+
+    <form method="post" class="needs-validation" novalidate>
+      <div class="form-floating">
+        <input
+          type="text"
+          class="form-control"
+          id="username"
+          name="username"
+          placeholder="Username"
+          required
+        />
+        <label for="username">Username</label>
+        <div class="invalid-feedback">Please choose a username.</div>
+        <small class="form-text text-muted">
+          Your username will be visible to other users.
+        </small>
+      </div>
+
+      <div class="form-floating">
+        <input
+          type="email"
+          class="form-control"
+          id="email"
+          name="email"
+          placeholder="Email"
+          required
+        />
+        <label for="email">Email address</label>
+        <div class="invalid-feedback">Please enter a valid email address.</div>
+        <small class="form-text text-muted">
+          We'll never share your email with anyone else.
+        </small>
+      </div>
+
+      <div class="form-floating">
+        <input
+          type="password"
+          class="form-control"
+          id="password"
+          name="password"
+          placeholder="Password"
+          required
+          minlength="8"
+          onkeyup="checkPasswordMatch();"
+        />
+        <label for="password">Password</label>
+        <div class="invalid-feedback">
+          Password must be at least 8 characters long.
+        </div>
+        <div class="password-requirements">
+          Password should be at least 8 characters and include letters and
+          numbers.
+        </div>
+      </div>
+
+      <div class="form-floating">
+        <input
+          type="password"
+          class="form-control"
+          id="confirm_password"
+          name="confirm_password"
+          placeholder="Confirm Password"
+          required
+          onkeyup="checkPasswordMatch();"
+        />
+        <label for="confirm_password">Confirm Password</label>
+        <div class="invalid-feedback">Please confirm your password.</div>
+        <div
+          id="password-match-feedback"
+          class="password-match-feedback text-danger"
+        >
+          Passwords do not match.
+        </div>
+        <div
+          id="password-match-success"
+          class="password-match-feedback text-success"
+        >
+          Passwords match.
+        </div>
+      </div>
+
+      <div class="form-check mb-3">
+        <input
+          class="form-check-input"
+          type="checkbox"
+          value="terms"
+          id="terms"
+          name="terms"
+          required
+        />
+        <label class="form-check-label" for="terms">
+          I agree to the <a href="#">Terms of Service</a> and
+          <a href="#">Privacy Policy</a>
+        </label>
+        <div class="invalid-feedback">
+          You must agree to the terms and conditions.
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-register">
+        Create Account
+      </button>
+    </form>
+
+    <div class="register-footer">
+      <p class="mb-0">
+        Already have an account? <a href="{{ url_for('login') }}">Login here</a>
+      </p>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Form validation script
+  (function () {
+    "use strict";
+    window.addEventListener(
+      "load",
+      function () {
+        var forms = document.getElementsByClassName("needs-validation");
+        var validation = Array.prototype.filter.call(forms, function (form) {
+          form.addEventListener(
+            "submit",
+            function (event) {
+              if (form.checkValidity() === false) {
+                event.preventDefault();
+                event.stopPropagation();
+              }
+
+              // Check if passwords match
+              var password = document.getElementById("password").value;
+              var confirmPassword =
+                document.getElementById("confirm_password").value;
+
+              if (password !== confirmPassword) {
+                event.preventDefault();
+                event.stopPropagation();
+                document
+                  .getElementById("confirm_password")
+                  .setCustomValidity("Passwords do not match");
+              } else {
+                document
+                  .getElementById("confirm_password")
+                  .setCustomValidity("");
+              }
+
+              form.classList.add("was-validated");
+            },
+            false
+          );
+        });
+      },
+      false
+    );
+  })();
+
+  // Check if passwords match
+  function checkPasswordMatch() {
+    var password = document.getElementById("password").value;
+    var confirmPassword = document.getElementById("confirm_password").value;
+
+    if (password === "" || confirmPassword === "") {
+      document.getElementById("password-match-feedback").style.display = "none";
+      document.getElementById("password-match-success").style.display = "none";
+      return;
+    }
+
+    if (password === confirmPassword) {
+      document.getElementById("password-match-feedback").style.display = "none";
+      document.getElementById("password-match-success").style.display = "block";
+      document.getElementById("confirm_password").setCustomValidity("");
+    } else {
+      document.getElementById("password-match-feedback").style.display =
+        "block";
+      document.getElementById("password-match-success").style.display = "none";
+      document
+        .getElementById("confirm_password")
+        .setCustomValidity("Passwords do not match");
+    }
+  }
+</script>
+{% endblock %}

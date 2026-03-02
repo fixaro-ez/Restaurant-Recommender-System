@@ -1,0 +1,304 @@
+{% extends 'base.html' %}
+
+{% block title %}Price-Filtered Recommendations - Restaurant Recommender{% endblock %}
+
+{% block head %}
+{{ super() }}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+<style>
+    .price-header {
+        background-color: #f8f9fa;
+        padding: 3rem 0;
+        margin-bottom: 2rem;
+        border-radius: 10px;
+    }
+    .price-title {
+        font-size: 2.5rem;
+        font-weight: 700;
+        margin-bottom: 1rem;
+        color: #343a40;
+    }
+    .price-subtitle {
+        font-size: 1.2rem;
+        color: #6c757d;
+        max-width: 700px;
+        margin: 0 auto 1.5rem;
+    }
+    .price-filter-card {
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        margin-bottom: 2rem;
+    }
+    .price-filter-header {
+        background-color: #f8f9fa;
+        padding: 1rem;
+        border-bottom: 1px solid #e9ecef;
+    }
+    .price-filter-body {
+        padding: 1.5rem;
+    }
+    .price-range-slider {
+        margin: 2rem 0;
+    }
+    .price-labels {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 0.5rem;
+    }
+    .price-label {
+        text-align: center;
+        width: 20%;
+    }
+    .price-label-text {
+        display: block;
+        font-size: 0.875rem;
+        color: #6c757d;
+    }
+    .price-label i {
+        color: #3498db;
+    }
+    .restaurant-card {
+        height: 100%;
+        transition: transform 0.2s;
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        margin-bottom: 2rem;
+    }
+    .restaurant-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+    }
+    .restaurant-img {
+        height: 200px;
+        object-fit: cover;
+    }
+    .restaurant-price {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        background-color: rgba(52, 152, 219, 0.8);
+        color: white;
+        padding: 0.25rem 0.5rem;
+        border-radius: 20px;
+        font-size: 0.875rem;
+    }
+    .restaurant-meta {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 0.5rem;
+    }
+    .restaurant-cuisine {
+        background-color: #e9ecef;
+        padding: 0.25rem 0.5rem;
+        border-radius: 20px;
+        font-size: 0.875rem;
+        color: #495057;
+    }
+    .no-results {
+        background-color: white;
+        border-radius: 10px;
+        padding: 3rem;
+        text-align: center;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+    .no-results i {
+        font-size: 4rem;
+        color: #6c757d;
+        margin-bottom: 1.5rem;
+    }
+    .no-results h3 {
+        font-size: 1.5rem;
+        margin-bottom: 1rem;
+        color: #343a40;
+    }
+    .no-results p {
+        color: #6c757d;
+        max-width: 500px;
+        margin: 0 auto 1.5rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Price Header -->
+<div class="price-header text-center">
+    <div class="container">
+        <h1 class="price-title">Price-Filtered Recommendations</h1>
+        <p class="price-subtitle">
+            Find restaurants that match your budget preferences. Adjust the price range to see restaurants that fit your spending plan.
+        </p>
+    </div>
+</div>
+
+<div class="container">
+    <!-- Price Filter -->
+    <div class="price-filter-card">
+        <div class="price-filter-header">
+            <h5 class="mb-0">Price Range Filter</h5>
+        </div>
+        <div class="price-filter-body">
+            <form method="get" action="{{ url_for('price_recommendations') }}" id="priceFilterForm">
+                <div class="row">
+                    <div class="col-md-6">
+                        <label for="min_price" class="form-label">Minimum Price</label>
+                        <select class="form-select" id="min_price" name="min_price">
+                            <option value="1" {% if min_price == 1 %}selected{% endif %}>$ (Budget)</option>
+                            <option value="2" {% if min_price == 2 %}selected{% endif %}>$$ (Moderate)</option>
+                            <option value="3" {% if min_price == 3 %}selected{% endif %}>$$$ (Expensive)</option>
+                            <option value="4" {% if min_price == 4 %}selected{% endif %}>$$$$ (Very Expensive)</option>
+                            <option value="5" {% if min_price == 5 %}selected{% endif %}>$$$$$ (Luxury)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="max_price" class="form-label">Maximum Price</label>
+                        <select class="form-select" id="max_price" name="max_price">
+                            <option value="1" {% if max_price == 1 %}selected{% endif %}>$ (Budget)</option>
+                            <option value="2" {% if max_price == 2 %}selected{% endif %}>$$ (Moderate)</option>
+                            <option value="3" {% if max_price == 3 %}selected{% endif %}>$$$ (Expensive)</option>
+                            <option value="4" {% if max_price == 4 %}selected{% endif %}>$$$$ (Very Expensive)</option>
+                            <option value="5" {% if max_price == 5 %}selected{% endif %}>$$$$$ (Luxury)</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="price-range-slider">
+                    <div class="price-labels">
+                        <div class="price-label">
+                            <i class="bi bi-currency-dollar"></i>
+                            <span class="price-label-text">Budget</span>
+                        </div>
+                        <div class="price-label">
+                            <i class="bi bi-currency-dollar"></i><i class="bi bi-currency-dollar"></i>
+                            <span class="price-label-text">Moderate</span>
+                        </div>
+                        <div class="price-label">
+                            <i class="bi bi-currency-dollar"></i><i class="bi bi-currency-dollar"></i><i class="bi bi-currency-dollar"></i>
+                            <span class="price-label-text">Expensive</span>
+                        </div>
+                        <div class="price-label">
+                            <i class="bi bi-currency-dollar"></i><i class="bi bi-currency-dollar"></i><i class="bi bi-currency-dollar"></i><i class="bi bi-currency-dollar"></i>
+                            <span class="price-label-text">Very Expensive</span>
+                        </div>
+                        <div class="price-label">
+                            <i class="bi bi-currency-dollar"></i><i class="bi bi-currency-dollar"></i><i class="bi bi-currency-dollar"></i><i class="bi bi-currency-dollar"></i><i class="bi bi-currency-dollar"></i>
+                            <span class="price-label-text">Luxury</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="d-flex justify-content-between mt-4">
+                    <a href="{{ url_for('recommendations') }}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left me-2"></i>Back to All Recommendations
+                    </a>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-funnel me-2"></i>Apply Price Filter
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Results -->
+    {% if restaurants %}
+    <div class="mb-4">
+        <h2>Restaurants in Your Price Range</h2>
+        <p>Found {{ restaurants|length }} restaurants with price level between {{ min_price }} and {{ max_price }}</p>
+    </div>
+
+    <div class="row">
+        {% for restaurant in restaurants %}
+        <div class="col-md-4 mb-4">
+            <div class="card restaurant-card">
+                <img src="{% if restaurant.image_url %}{{ url_for('static', filename=restaurant.image_url if 'restaurant_images/' in restaurant.image_url else 'restaurant_images/' + restaurant.image_url) }}{% else %}https://source.unsplash.com/500x300/?{{ restaurant.cuisine }},food{% endif %}" class="restaurant-img" alt="{{ restaurant.name }}">
+                <span class="restaurant-price">
+                    {% for i in range(restaurant.price) %}${% endfor %}
+                </span>
+                <div class="card-body">
+                    <h5 class="card-title">{{ restaurant.name }}</h5>
+                    
+                    <div class="restaurant-meta">
+                        <span class="restaurant-cuisine">{{ restaurant.cuisine }}</span>
+                        {% if restaurant|has_attr('distance') %}
+                        <span class="text-muted">
+                            <i class="bi bi-geo-alt me-1"></i>{{ "%.1f"|format(restaurant.distance) }} km
+                        </span>
+                        {% endif %}
+                    </div>
+                    
+                    <p class="card-text mt-2">
+                        {{ restaurant.profile[:100] }}{% if restaurant.profile|length > 100 %}...{% endif %}
+                    </p>
+                    
+                    <div class="d-flex justify-content-between align-items-center mt-3">
+                        <a href="{{ url_for('restaurant_profile', restaurant_id=restaurant.id) }}" class="btn btn-primary">
+                            <i class="bi bi-info-circle me-1"></i>View Details
+                        </a>
+                        <a href="{{ url_for('add_review', restaurant_id=restaurant.id) }}" class="btn btn-outline-primary">
+                            <i class="bi bi-pencil me-1"></i>Review
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="no-results">
+        <i class="bi bi-currency-dollar"></i>
+        <h3>No restaurants found in this price range</h3>
+        <p>We couldn't find any restaurants matching your price criteria. Try adjusting your price range or check out our other recommendations.</p>
+        <div class="d-flex flex-column flex-md-row justify-content-center gap-3">
+            <a href="{{ url_for('recommendations') }}" class="btn btn-primary">
+                <i class="bi bi-list me-2"></i>View All Recommendations
+            </a>
+            <a href="{{ url_for('location_recommendations') }}" class="btn btn-outline-primary">
+                <i class="bi bi-geo-alt me-2"></i>Try Location-Based
+            </a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Validate price range
+        const minPriceSelect = document.getElementById('min_price');
+        const maxPriceSelect = document.getElementById('max_price');
+        
+        if (minPriceSelect && maxPriceSelect) {
+            // Ensure min_price <= max_price when min_price changes
+            minPriceSelect.addEventListener('change', function() {
+                const minPrice = parseInt(this.value);
+                const maxPrice = parseInt(maxPriceSelect.value);
+                
+                if (minPrice > maxPrice) {
+                    maxPriceSelect.value = minPrice;
+                }
+            });
+            
+            // Ensure max_price >= min_price when max_price changes
+            maxPriceSelect.addEventListener('change', function() {
+                const minPrice = parseInt(minPriceSelect.value);
+                const maxPrice = parseInt(this.value);
+                
+                if (maxPrice < minPrice) {
+                    minPriceSelect.value = maxPrice;
+                }
+            });
+            
+            // Validate form before submission
+            document.getElementById('priceFilterForm').addEventListener('submit', function(e) {
+                const minPrice = parseInt(minPriceSelect.value);
+                const maxPrice = parseInt(maxPriceSelect.value);
+                
+                if (minPrice > maxPrice) {
+                    e.preventDefault();
+                    alert('Minimum price cannot be greater than maximum price');
+                }
+            });
+        }
+    });
+</script>
+{% endblock %} 

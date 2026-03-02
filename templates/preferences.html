@@ -1,0 +1,267 @@
+{% extends 'base.html' %}
+
+{% block title %}Preferences - Restaurant Recommender{% endblock %}
+
+{% block head %}
+{{ super() }}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<style>
+    #map-preview {
+        height: 300px;
+        width: 100%;
+        border-radius: 0.25rem;
+        margin-top: 1rem;
+        display: none;
+    }
+    .location-feedback {
+        margin-top: 0.5rem;
+        display: none;
+    }
+    .coordinates-display {
+        font-size: 0.875rem;
+        color: #6c757d;
+        margin-top: 0.5rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="mt-4">
+    <h1>Recommendation Preferences</h1>
+    <p class="lead">Customize your restaurant recommendations by setting your preferences.</p>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0">Your Preferences</h4>
+            </div>
+            <div class="card-body">
+                <form method="post" id="preferencesForm">
+                    <div class="mb-3">
+                        <label for="preferred_location" class="form-label">Preferred Location</label>
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="preferred_location" name="preferred_location" 
+                                   placeholder="Enter your preferred location (e.g., New York, NY)"
+                                   value="{{ user.preferred_location.split(',')[2:] | join(',') if user and ',' in user.preferred_location and user.preferred_location.count(',') >= 2 else (user.preferred_location if user else '') }}">
+                            <button class="btn btn-outline-secondary" type="button" id="geocodeButton">
+                                <i class="bi bi-geo-alt"></i> Locate
+                            </button>
+                        </div>
+                        <div class="form-text">
+                            Enter your address, city, or any location to find restaurants near you.
+                        </div>
+                        <div class="alert alert-success location-feedback" id="locationSuccess">
+                            Location found! Map updated below.
+                        </div>
+                        <div class="alert alert-danger location-feedback" id="locationError">
+                            Could not find this location. Please try a different address or location name.
+                        </div>
+                        
+                        <!-- Hidden inputs for coordinates -->
+                        <input type="hidden" id="latitude" name="latitude" value="{{ user.preferred_location.split(',')[0] if user and ',' in user.preferred_location else '' }}">
+                        <input type="hidden" id="longitude" name="longitude" value="{{ user.preferred_location.split(',')[1] if user and ',' in user.preferred_location and user.preferred_location.count(',') >= 1 else '' }}">
+                        
+                        <div class="coordinates-display">
+                            {% if user and ',' in user.preferred_location and user.preferred_location.count(',') >= 1 %}
+                            Current coordinates: {{ user.preferred_location.split(',')[0] }}, {{ user.preferred_location.split(',')[1] }}
+                            {% endif %}
+                        </div>
+                        
+                        <div id="map-preview"></div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="preferred_radius" class="form-label">Preferred Search Radius</label>
+                        <input type="range" class="form-range" id="preferred_radius" name="preferred_radius" min="1" max="50" step="0.5" 
+                               value="{{ user.preferred_radius if user and user.preferred_radius is not none else 10 }}">
+                        <div class="d-flex justify-content-between">
+                            <small>1 km</small>
+                            <small id="radiusValue">{{ user.preferred_radius if user and user.preferred_radius is not none else 10 }} km</small>
+                            <small>50 km</small>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="preferred_price_min" class="form-label">Minimum Price Range</label>
+                        <select class="form-select" id="preferred_price_min" name="preferred_price_min">
+                            <option value="1" {% if user and user.preferred_price_min == 1 %}selected{% endif %}>$ (Budget)</option>
+                            <option value="2" {% if user and user.preferred_price_min == 2 %}selected{% endif %}>$$ (Moderate)</option>
+                            <option value="3" {% if user and user.preferred_price_min == 3 %}selected{% endif %}>$$$ (Expensive)</option>
+                            <option value="4" {% if user and user.preferred_price_min == 4 %}selected{% endif %}>$$$$ (Very Expensive)</option>
+                            <option value="5" {% if user and user.preferred_price_min == 5 %}selected{% endif %}>$$$$$ (Luxury)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="preferred_price_max" class="form-label">Maximum Price Range</label>
+                        <select class="form-select" id="preferred_price_max" name="preferred_price_max">
+                            <option value="1" {% if user and user.preferred_price_max == 1 %}selected{% endif %}>$ (Budget)</option>
+                            <option value="2" {% if user and user.preferred_price_max == 2 %}selected{% endif %}>$$ (Moderate)</option>
+                            <option value="3" {% if user and user.preferred_price_max == 3 %}selected{% endif %}>$$$ (Expensive)</option>
+                            <option value="4" {% if user and user.preferred_price_max == 4 %}selected{% endif %}>$$$$ (Very Expensive)</option>
+                            <option value="5" {% if user and user.preferred_price_max == 5 %}selected{% endif %}>$$$$$ (Luxury)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="preferred_cuisines" class="form-label">Preferred Cuisines</label>
+                        <select class="form-select" id="preferred_cuisines" name="preferred_cuisines" multiple>
+                            {% for cuisine in cuisines %}
+                            <option value="{{ cuisine }}" {% if user and user.preferred_cuisines and cuisine in user.preferred_cuisines %}selected{% endif %}>{{ cuisine }}</option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text">
+                            Hold Ctrl (or Cmd on Mac) to select multiple cuisines.
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary me-md-2">Cancel</a>
+                        <button type="submit" class="btn btn-primary">Save Preferences</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Initialize map
+        var map = L.map('map-preview');
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }).addTo(map);
+        
+        var marker;
+        
+        // Update radius value display
+        const radiusSlider = document.getElementById('preferred_radius');
+        const radiusValue = document.getElementById('radiusValue');
+        
+        radiusSlider.addEventListener('input', function() {
+            radiusValue.textContent = this.value + ' km';
+            updateRadiusCircle(this.value);
+        });
+        
+        // Geocode button click handler
+        document.getElementById('geocodeButton').addEventListener('click', function(e) {
+            e.preventDefault();
+            const locationInput = document.getElementById('preferred_location').value;
+            
+            if (!locationInput) {
+                showLocationError();
+                return;
+            }
+            
+            // Make AJAX request to geocode the address
+            fetch(`/api/geocode?address=${encodeURIComponent(locationInput)}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error || !data.latitude || !data.longitude) {
+                        showLocationError();
+                        return;
+                    }
+                    
+                    // Update hidden inputs
+                    document.getElementById('latitude').value = data.latitude;
+                    document.getElementById('longitude').value = data.longitude;
+                    
+                    // Update coordinates display
+                    const coordsDisplay = document.querySelector('.coordinates-display');
+                    coordsDisplay.textContent = `Current coordinates: ${data.latitude}, ${data.longitude}`;
+                    coordsDisplay.style.display = 'block';
+                    
+                    // Show map and update marker
+                    showMap(data.latitude, data.longitude);
+                    
+                    // Show success message
+                    showLocationSuccess();
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    showLocationError();
+                });
+        });
+        
+        // Function to show the map with a marker
+        function showMap(lat, lng) {
+            const mapDiv = document.getElementById('map-preview');
+            mapDiv.style.display = 'block';
+            
+            map.setView([lat, lng], 13);
+            
+            // Remove existing marker if any
+            if (marker) {
+                map.removeLayer(marker);
+            }
+            
+            // Add marker
+            marker = L.marker([lat, lng]).addTo(map);
+            
+            // Add radius circle
+            updateRadiusCircle(document.getElementById('preferred_radius').value);
+            
+            // Trigger a resize event to ensure the map renders correctly
+            setTimeout(function() {
+                map.invalidateSize();
+            }, 100);
+        }
+        
+        // Function to update the radius circle
+        let radiusCircle;
+        function updateRadiusCircle(radiusKm) {
+            if (!marker) return;
+            
+            const radiusMeters = radiusKm * 1000;
+            
+            if (radiusCircle) {
+                map.removeLayer(radiusCircle);
+            }
+            
+            radiusCircle = L.circle(marker.getLatLng(), {
+                radius: radiusMeters,
+                color: '#0d6efd',
+                fillColor: '#0d6efd',
+                fillOpacity: 0.1
+            }).addTo(map);
+        }
+        
+        // Show location error message
+        function showLocationError() {
+            document.getElementById('locationSuccess').style.display = 'none';
+            document.getElementById('locationError').style.display = 'block';
+        }
+        
+        // Show location success message
+        function showLocationSuccess() {
+            document.getElementById('locationError').style.display = 'none';
+            document.getElementById('locationSuccess').style.display = 'block';
+        }
+        
+        // Initialize map if coordinates are available
+        const lat = document.getElementById('latitude').value;
+        const lng = document.getElementById('longitude').value;
+        
+        if (lat && lng) {
+            showMap(parseFloat(lat), parseFloat(lng));
+        }
+        
+        // Form submission handler
+        document.getElementById('preferencesForm').addEventListener('submit', function(e) {
+            const lat = document.getElementById('latitude').value;
+            const lng = document.getElementById('longitude').value;
+            const locationInput = document.getElementById('preferred_location').value;
+            
+            if (lat && lng && locationInput) {
+                // Combine coordinates and location name
+                const combinedLocation = `${lat},${lng},${locationInput}`;
+                document.getElementById('preferred_location').value = combinedLocation;
+            }
+        });
+    });
+</script>
+{% endblock %} 
