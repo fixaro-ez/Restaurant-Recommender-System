@@ -1,8 +1,12 @@
-# 🍽️ Restaurant Recommender System
+# Restaurant Recommender System
 
-A sophisticated web application built with Flask that leverages machine learning and natural language processing to provide personalized restaurant recommendations, analyze review sentiment, and recognize food dishes from images.
+[![Python](https://img.shields.io/badge/Python-3.x-blue.svg)](https://www.python.org/)
+[![Flask](https://img.shields.io/badge/Flask-2.3.3-green.svg)](https://flask.palletsprojects.com/)
+[![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-## 📋 Table of Contents
+A Flask web application that combines machine learning and natural language processing to provide personalized restaurant recommendations, automatic review sentiment analysis, and dish-based restaurant discovery.
+
+## Table of Contents
 
 - [Overview](#overview)
 - [Features](#features)
@@ -10,137 +14,195 @@ A sophisticated web application built with Flask that leverages machine learning
 - [Project Structure](#project-structure)
 - [Installation](#installation)
 - [Usage](#usage)
+- [Documentation](#documentation)
 - [Contributing](#contributing)
+- [License](#license)
 
-## 📖 Overview
+## Overview
 
-The **Restaurant Recommender System** is designed to help users discover great dining experiences in Myanmar. It goes beyond simple listings by incorporating:
+The **Restaurant Recommender System** helps users discover restaurants in Myanmar through three core capabilities:
 
-- **Intelligent Recommendations**: Suggests restaurants based on user preferences and history.
-- **Sentiment Analysis**: Automatically analyzes the tone of user reviews to determine ratings using NLP.
-- **Visual Discovery**: Allows users to find restaurants by uploading images of food they crave.
+- **Collaborative Filtering**: Recommends restaurants using TF-IDF vectorization and cosine similarity on review text, weighted by user ratings.
+- **Sentiment Analysis**: Automatically generates 1-5 star ratings from review text using NLP (TextBlob / VADER).
+- **Dish-Based Discovery**: Matches uploaded food images to restaurant dish tags for menu-based search.
 
-## ✨ Features
+## Features
 
-- **User Authentication**: Secure user registration and login system with session management.
-- **Smart Recommendations**:
-  - Personalized suggestions based on cuisine and price preferences.
-  - Collaborative filtering to find similar users' tastes.
-- **Sentiment Analysis Module**:
-  - Analyzes review text using TextBlob and VADER.
-  - Automatically assigns 1-5 star ratings based on review sentiment (Positive/Negative/Neutral).
-- **Food Recognition**:
-  - Image upload functionality to search for restaurants serving specific dishes.
-  - Matches uploaded food images with restaurant menus.
-- **Interactive UI**:
-  - Responsive dashboard for browsing restaurants.
-  - Carousel views for cuisine exploration.
-  - Location-based filtering using Geopy.
+### User Management
+- Secure registration and login with session-based authentication
+- User preferences for cuisine type, price range, location, and search radius
 
-## 🛠️ Tech Stack
+### Recommendations
+- **Content-Based**: TF-IDF on restaurant profiles and reviews with cosine similarity
+- **Collaborative**: User-based collaborative filtering weighted by individual ratings
+- **Location-Based**: Geodesic distance filtering via Geopy with price and cuisine filters
+- **Popular**: Trending restaurants ranked by review count and average rating
 
-- **Backend**: Python, Flask
-- **Database**: SQLite, SQLAlchemy
-- **Machine Learning & NLP**:
-  - `scikit-learn` (Recommendation algorithms)
-  - `TextBlob` & `NLTK` (Sentiment Analysis)
-  - `NumPy` & `Pandas` (Data processing)
-- **Frontend**: HTML5, CSS3, JavaScript, Jinja2 Templates
-- **Utilities**: `Geopy` (Location services), `Matplotlib` (Data visualization)
+### Sentiment Analysis
+- Dual backend support: TextBlob (default) and NLTK VADER
+- Automatic star rating assignment from review text
+- Threshold-based polarity-to-rating mapping (1-5 scale)
+- CLI interface for standalone use (`scripts/analyze_review.py`)
 
-## 📂 Project Structure
+### Food Recognition
+- Upload food images to find restaurants serving similar dishes
+- Filename-based matching against restaurant dish tags
+- Fallback to restaurants with cuisine image galleries when no direct match
 
-```bash
-restaurant-recommender/
-├── app.py                      # Main Flask application entry point
-├── models.py                   # Database models (User, Restaurant, Review)
-├── recommender.py              # Recommendation engine logic
-├── sentiment_analyzer.py       # NLP sentiment analysis logic
-├── scripts/                    # Utility scripts (setup, seeding, scraping)
-├── tests/                      # Unit and integration tests
-├── docs/                       # Project documentation
-├── static/                     # Static assets (CSS, JS, Images)
-├── templates/                  # HTML Templates
-│   ├── dashboard.html
+### UI
+- Jinja2 templated responsive web interface
+- Restaurant carousel with cuisine image galleries
+- Paginated restaurant listing with cuisine and price filters
+- Interactive location-based search
+
+## Tech Stack
+
+| Layer       | Technology                                           |
+|------------|------------------------------------------------------|
+| Backend    | Python, Flask 2.3.3                                  |
+| Database   | SQLite, SQLAlchemy (Flask-SQLAlchemy)                |
+| ML/NLP     | scikit-learn, TextBlob, NLTK (VADER), NumPy, Pandas |
+| Geospatial | Geopy (Nominatim)                                    |
+| Frontend   | HTML5, CSS3, JavaScript, Jinja2 Templates            |
+| Sessions   | Flask-Session (filesystem)                            |
+
+## Project Structure
+
+```
+Restaurant-Recommender-System/
+├── app.py                         # Flask application entry point (all routes)
+├── models.py                      # SQLAlchemy models (User, Restaurant, Review, CuisineImage)
+├── recommender.py                 # TF-IDF + cosine similarity recommendation engine
+├── sentiment_analyzer.py          # TextBlob / VADER sentiment analysis module
+│
+├── templates/                     # Jinja2 HTML templates
+│   ├── base.html                  # Base layout and navigation
+│   ├── index.html                 # Homepage with random restaurant showcase
+│   ├── register.html / login.html # Authentication pages
+│   ├── dashboard.html             # User dashboard with reviews and recommendations
+│   ├── profile.html               # User profile view
+│   ├── preferences.html           # User preference settings
+│   ├── recommendations.html       # Browse all restaurants and top-rated list
+│   ├── location_recommendations.html  # Location-based search results
+│   ├── price_recommendations.html     # Price-filtered recommendations
+│   ├── food_recognition.html      # Food image upload form
+│   ├── food_recognition_results.html  # Image search results
+│   ├── cuisine_carousel.html      # Reusable cuisine image carousel component
+│   └── restaurants/
+│       ├── list.html              # Paginated restaurant listing with filters
+│       ├── profile.html           # Restaurant detail page (reviews, images, similar)
+│       └── review_form.html       # Add/edit review form
+│
+├── tests/                         # Unit and integration tests
+│   ├── test_auth.py               # Authentication flow tests
+│   ├── test_sentiment.py          # Sentiment analysis integration tests
+│   └── test_sentiment_analyzer.py # Comprehensive sentiment accuracy tests
+│
+├── scripts/                       # Utility and setup scripts
+│   ├── seed_restaurants.py        # Database seeding with 15 Yangon restaurants
+│   ├── seed_cuisine_images.py     # Cuisine image record seeding
+│   ├── create_directories.py      # Directory structure setup
+│   ├── setup_food_recognition.py  # Food recognition feature setup
+│   ├── analyze_review.py          # CLI sentiment analysis tool
+│   ├── demo.py                    # Sample data and demo queries
 │   └── ...
-├── instance/                   # Database instance folder
-├── requirements.txt            # Python dependencies
-└── README.md                   # Main documentation
+│
+├── docs/                          # Supplementary documentation
+│   ├── README_SENTIMENT.md        # Sentiment analyzer deep dive
+│   ├── README_FOOD_RECOGNITION.md # Food recognition feature guide
+│   ├── MANUAL_SETUP_INSTRUCTIONS.md    # Manual setup walkthrough
+│   └── COPY_CUISINE_IMAGES_GUIDE.md    # Image copying reference
+│
+├── requirements.txt               # Python dependencies
+├── LICENSE                        # MIT License
+└── .gitignore
 ```
 
-## 🚀 Installation
+## Installation
 
-Follow these steps to set up the project locally:
+### Prerequisites
+- Python 3.x
+- Git
+
+### Setup
 
 1. **Clone the repository**
 
    ```bash
-   git clone https://github.com/yourusername/restaurant-recommender.git
-   cd restaurant-recommender
+   git clone https://github.com/fixaro-ez/Restaurant-Recommender-System.git
+   cd Restaurant-Recommender-System
    ```
 
-2. **Create a Virtual Environment** (Optional but recommended)
-   - On Windows:
-     ```bash
-     python -m venv venv
-     venv\Scripts\activate
-     ```
-   - On macOS/Linux:
-     ```bash
-     python3 -m venv venv
-     source venv/bin/activate
-     ```
+2. **Create a virtual environment** (recommended)
 
-3. **Install Dependencies**
+   ```bash
+   # Windows
+   python -m venv venv
+   venv\Scripts\activate
+
+   # macOS / Linux
+   python3 -m venv venv
+   source venv/bin/activate
+   ```
+
+3. **Install dependencies**
 
    ```bash
    pip install -r requirements.txt
    ```
 
-4. **Initialize Database and Resources**
-   Run the initial setup scripts to populate the database and organize images:
+4. **Initialize the database and resources**
+
    ```bash
    python scripts/create_directories.py
-   python scripts/setup_food_recognition.py
+   python scripts/seed_restaurants.py
    ```
-   _Note: Ensure you have the NLTK data downloaded if prompted (managed automatically in newer versions)._
 
-## 🎮 Usage
+## Usage
 
-1. **Run the Application**
+1. **Start the application**
 
    ```bash
    python app.py
    ```
 
-2. **Access the Web Interface**
-   Open your web browser and navigate to:
-   `http://127.0.0.1:5000/`
+2. **Open your browser** and navigate to `http://127.0.0.1:5000/`
 
-3. **Explore Features**
-   - **Register/Login** to save preferences.
-   - Go to **Dashboard** to view top-rated restaurants.
-   - Click **Food Recognition** to upload a food image and get suggestions.
-   - Leave a **Review** on a restaurant page to see the sentiment analyzer in action.
+3. **Explore the features**
+   - Register an account or log in
+   - Browse restaurants from the dashboard
+   - Leave a review — the system auto-generates a star rating
+   - Search by location with price and cuisine filters
+   - Upload a food image for dish-based matching
+   - Set your preferences for personalized recommendations
 
-## 📸 Screenshots
+### Running Tests
 
-_(Add screenshots of your application here, e.g., the dashboard, a restaurant profile, or the upload screen)_
+```bash
+python -m pytest tests/
+```
 
-- **Dashboard View**: _[Image Placeholder]_
-- **Restaurant Details**: _[Image Placeholder]_
-- **Food Recognition**: _[Image Placeholder]_
+## Documentation
 
-## 🤝 Contributing
+Detailed documentation for specific features is available in the [`docs/`](docs/) directory:
 
-Contributions are welcome! Please follow these steps:
+| Document | Description |
+|----------|-------------|
+| [`README_SENTIMENT.md`](docs/README_SENTIMENT.md) | Sentiment analyzer usage, rating mapping thresholds, CLI interface, and limitations |
+| [`README_FOOD_RECOGNITION.md`](docs/README_FOOD_RECOGNITION.md) | Food recognition feature setup, database schema, and future improvement ideas |
+| [`MANUAL_SETUP_INSTRUCTIONS.md`](docs/MANUAL_SETUP_INSTRUCTIONS.md) | Step-by-step manual setup for food recognition with troubleshooting |
+| [`COPY_CUISINE_IMAGES_GUIDE.md`](docs/COPY_CUISINE_IMAGES_GUIDE.md) | Commands for copying cuisine images from source folders to static assets |
 
-1. Fork the project.
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`).
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`).
-4. Push to the branch (`git push origin feature/AmazingFeature`).
-5. Open a Pull Request.
+## Contributing
 
----
+Contributions are welcome! To contribute:
 
-_Created for the Restaurant Recommender Project - March 2026_
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/AmazingFeature`)
+3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
+4. Push to the branch (`git push origin feature/AmazingFeature`)
+5. Open a Pull Request
+
+## License
+
+This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.

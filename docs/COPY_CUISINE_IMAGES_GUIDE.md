@@ -85,10 +85,10 @@ xcopy /Y "Restaurants Cuisines Images\L'opera italian restaurant Cuisines\*.jpg"
 
 ## Step 4: Update the Database
 
-After copying the images, run the update_all_cuisine_images.py script to update the database:
+After copying the images, run the update script to update the database:
 
 ```bash
-python update_all_cuisine_images.py
+python scripts/update_all_cuisine_images.py
 ```
 
 ## Step 5: Restart the Application
